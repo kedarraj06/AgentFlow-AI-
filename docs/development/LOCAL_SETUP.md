@@ -1,6 +1,4 @@
-# Local Development Setup (Windows PowerShell) — AgentFlow AI
-
-> **Note:** Phase 0 has established documentation and environment templates only. Runtime `backend/` and `frontend/` packages will be scaffolded in **Phase 1**. The commands below define the standard Windows PowerShell 5.1 setup workflow for Phase 1 onward.
+# Local Development Setup (Windows 11) — AgentFlow AI
 
 ---
 
@@ -10,78 +8,80 @@
 - **Python:** 3.12+ (`python --version`)
 - **Node.js:** 22+ LTS or 24+ (`node --version`, `npm --version`)
 - **Git:** 2.40+ (`git --version`)
-- **Database & Auth:** A development **Supabase** project (PostgreSQL connection string, Project URL, Publishable/Anon Key, and Service Role Key)
-- **LLM API:** A Google AI Studio / Gemini API key (`GEMINI_API_KEY`) for manual live agent smoke runs (not required for mocked unit tests)
-- **Optional:** Docker Desktop for testing production backend containers locally
+- **Supabase Project:** `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (or legacy `SUPABASE_SERVICE_ROLE_KEY`), and frontend `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- **Gemini API:** `GEMINI_API_KEY` for live agent responses
 
 ---
 
 ## 2. Environment Files Setup
 
-Copy the tracked `.env.example` templates into local untracked environment files:
+Copy the tracked `.env.example` templates if local `.env` files do not already exist:
 
 ```powershell
-# Backend private configuration
 Copy-Item backend\.env.example backend\.env
-
-# Frontend public configuration
 Copy-Item frontend\.env.example frontend\.env.local
 ```
 
-Populate `backend\.env` and `frontend\.env.local` with your development Supabase and Gemini credentials. Never commit `.env` or `.env.local`. See [docs/deployment/ENVIRONMENT_VARIABLES.md](../deployment/ENVIRONMENT_VARIABLES.md).
+Populate `backend/.env` and `frontend/.env.local` (or `frontend/.env`). Never commit actual `.env` files. See [ENVIRONMENT_VARIABLES.md](../deployment/ENVIRONMENT_VARIABLES.md).
 
 ---
 
-## 3. Backend Setup (Available Starting Phase 1)
+## 3. Apply Supabase SQL Schema (One-Time Setup)
+
+Open your **Supabase Dashboard → SQL Editor** and run:
+- [supabase/migrations/202612050001_initial_schema.sql](../../supabase/migrations/202612050001_initial_schema.sql)
+
+This creates all tables (`profiles`, `tools`, `agents`, `agent_tool_permissions`, `workflows`, `workflow_versions`, `workflow_steps`, `executions`, `agent_outputs`, `execution_logs`, `approval_requests`, `model_pricing_configs`, `model_usage`), indexes, triggers, and Row Level Security (RLS) policies idempotently.
+
+---
+
+## 4. Install Dependencies & Seed Data
 
 ```powershell
-cd backend
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -e ".[dev]"
+# Backend Python virtual environment
+python -m venv backend\.venv
+backend\.venv\Scripts\python.exe -m pip install --upgrade pip
+backend\.venv\Scripts\pip.exe install -e "backend[dev]"
 
-# Apply database migrations
-alembic upgrade head
+# Optional CLI seed (also runs automatically on first user sign-in)
+Push-Location backend
+.\.venv\Scripts\python.exe -m app.services.seed
+Pop-Location
 
-# Start FastAPI API server (Terminal 1)
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-
-# Start Background Orchestration Worker (Terminal 2, starting Phase 3)
-python -m app.worker
-```
-
-Backend checks:
-```powershell
-ruff check .
-ruff format --check .
-pytest
+# Frontend dependencies
+npm --prefix frontend install
 ```
 
 ---
 
-## 4. Frontend Setup (Available Starting Phase 1)
+## 5. Run Full Stack With One Command
+
+From the repository root (`e:\Personal_Projects\AgentFlow AI`):
 
 ```powershell
-cd frontend
-npm install
 npm run dev
 ```
 
-Open `http://localhost:3000` in your browser.
-
-Frontend checks:
-```powershell
-npm run lint
-npx tsc --noEmit
-npm test
-npm run build
-```
+This starts all three local processes together in one terminal on Windows 11:
+- **Backend API (FastAPI):** `http://localhost:8000` (`/api/v1/health`, `/api/v1/ready`, `/api/v1/docs`)
+- **Background Worker:** LangGraph Supabase queue worker (`python -m app.worker`)
+- **Frontend (Next.js):** `http://localhost:3000`
 
 ---
 
-## 5. PowerShell Tips for Contributors
+## 6. Verification Commands
 
-- Use `;` instead of `&&` when chaining commands in Windows PowerShell 5.1.
-- If PowerShell blocks `.venv\Scripts\Activate.ps1` due to execution policy, run:
-  `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`
+```powershell
+# Backend
+Push-Location backend
+.\.venv\Scripts\ruff.exe check .
+.\.venv\Scripts\ruff.exe format --check .
+.\.venv\Scripts\pytest.exe -v
+Pop-Location
+
+# Frontend
+npm --prefix frontend run lint
+npm --prefix frontend run typecheck
+npm --prefix frontend test
+npm --prefix frontend run build
+```

@@ -26,9 +26,9 @@ Prepare a concise implementation plan before modifying files, and ask for user a
 ## 2. Approved Technology Stack (Do Not Silently Replace)
 
 - **Frontend:** Next.js (App Router), React, TypeScript (`strict: true`), Tailwind CSS, shadcn/ui, Lucide React, `@xyflow/react`, TanStack Query, React Hook Form, Zod, Recharts.
-- **Backend:** Python 3.12+, FastAPI, Pydantic v2, `asyncio`, async SQLAlchemy + Alembic, Pytest, Ruff.
+- **Backend:** Python 3.12+, FastAPI, Pydantic v2, `asyncio`, `supabase-py`, Pytest, Ruff.
 - **AI & Orchestration:** LangGraph (primary state-graph engine), LangChain (only when providing concrete value), Google Gemini API via the official `google-genai` SDK (never deprecated `google-generativeai`), behind a provider abstraction interface.
-- **Database & Auth:** PostgreSQL on Supabase, Supabase Auth (JWT), Row Level Security (RLS).
+- **Database & Auth:** PostgreSQL on Supabase (accessed via `supabase-py` + Supabase SQL migrations), Supabase Auth (JWT), Row Level Security (RLS).
 - **Hosting & CI:** Vercel (frontend), Render (backend API + background worker), Docker, GitHub Actions.
 
 Do not introduce optional technologies (e.g., Redis, Celery, pgvector, LangSmith, Sentry) unless documented in an ADR with explicit adoption criteria and user approval.
@@ -42,7 +42,7 @@ Do not introduce optional technologies (e.g., Redis, Celery, pgvector, LangSmith
 - **Provider Independence:** Workflow and agent orchestration logic must consume the internal LLM provider interface—never couple graph nodes directly to Gemini SDK types.
 - **Definition vs. Execution:** Keep reusable workflow/agent definitions separate from immutable execution snapshots (`workflow_versions`, `workflow_executions`).
 - **Durable Execution:** Long-running workflows must not depend on an open HTTP request or in-memory process state; execute via queued jobs with PostgreSQL checkpointing and idempotency keys.
-- **Frontend Boundaries:** Never place business logic, database access, or private credentials (`SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, `DATABASE_URL`) in Next.js client code or `NEXT_PUBLIC_*` variables.
+- **Frontend Boundaries:** Never place business logic, database access, or private credentials (`SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`) in Next.js client code or `NEXT_PUBLIC_*` variables.
 
 ---
 

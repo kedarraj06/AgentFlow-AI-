@@ -9,7 +9,7 @@ Backend code lives under `backend/app/` following a strict **modular monolith** 
 - `core/` — `config.py` (Pydantic `BaseSettings`), `security.py` (JWT validation, redaction, SSRF validator), `logging.py` (structured JSON logging), `exceptions.py` (domain error hierarchy + centralized handlers).
 - `models/` — SQLAlchemy 2.x async ORM models (`TIMESTAMPTZ` UTC timestamps, explicit indexes & constraints).
 - `schemas/` — Pydantic v2 request/response DTOs and internal orchestration contracts.
-- `repositories/` — Async SQLAlchemy data access. **Every user-resource query must accept and filter by `user_id`.**
+- `repositories/` — Supabase data access via `supabase-py`. **Every user-resource query must accept and filter by `user_id`.**
 - `services/` — Business rules, ownership checks, workflow version publishing, execution queueing, approval state transitions, cost calculation.
 - `orchestration/` — LangGraph state definitions, graph builder, deterministic DAG validator, checkpoint adapter, worker loop (`worker.py`).
 - `agents/` — Agent execution runtime, prompt constructor, structured output parsing, retry policy.
@@ -22,9 +22,9 @@ Backend code lives under `backend/app/` following a strict **modular monolith** 
 ## 2. Asynchronous & Database Standards
 
 1. **Non-Blocking I/O:** Never run synchronous HTTP requests (`requests`), `time.sleep`, or blocking file/CPU work inside `async def` routes or worker coroutines. Use `httpx.AsyncClient` and `asyncio.sleep` / `asyncio.wait_for`.
-2. **Session Lifecycle:** One async SQLAlchemy session per HTTP request or unit-of-work transaction in the worker; close sessions reliably via context managers.
+2. **Supabase Client Lifecycle:** Reuse the singleton `supabase-py` client (`get_supabase()`) and run synchronous SDK calls in worker threads via `sb_exec(...)` so event loops remain non-blocking.
 3. **Pagination:** Every collection list endpoint must enforce `limit` (default `20`, max `100`) and `offset` (or cursor), returning `{ items, total, limit, offset }`.
-4. **Migrations:** All schema changes must go through Alembic revisions in `backend/migrations/`. Never use `Base.metadata.create_all()` in production.
+4. **Migrations:** All schema changes must go through idempotent SQL migrations in `supabase/migrations/`.
 
 ---
 
