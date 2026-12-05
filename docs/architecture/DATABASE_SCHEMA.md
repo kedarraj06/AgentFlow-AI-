@@ -1,7 +1,7 @@
 # Database Schema — AgentFlow AI
 
 **Engine:** PostgreSQL (Supabase)  
-**Access & Migrations:** Async SQLAlchemy 2.x + Alembic (single authoritative migration chain in `backend/migrations/`)  
+**Access & Migrations:** Official `supabase-py` SDK (`backend/app/repositories/supabase_repo.py`) + Supabase SQL migrations (`supabase/migrations/`)  
 **Timestamps:** All timestamps use `TIMESTAMPTZ` in UTC (`DEFAULT now()`).
 
 ---
@@ -31,7 +31,7 @@ erDiagram
 
 - **`workflow_nodes` and `workflow_edges` vs. `workflow_versions` JSONB:** Storing validated nodes, edges, and agent config snapshots as structured `JSONB` columns inside immutable `workflow_versions` avoids multi-table graph join overhead and guarantees historical execution reproducibility when an agent or workflow is later edited.
 - **`cost_records` vs. `token_usage_records`:** Combined into `token_usage_records` (storing tokens, latency, `estimated_cost_usd`, and `pricing_version`) alongside `model_pricing_configs` to avoid redundant 1:1 tables while preserving per-call cost traceability.
-- **LangGraph Checkpoints:** Managed by `langgraph-checkpoint-postgres` in a dedicated `langgraph` PostgreSQL schema (or isolated checkpoint tables) so Alembic never conflicts with LangGraph's internal checkpointer migrations.
+- **LangGraph Checkpoints:** Managed via `MemorySaver` inside LangGraph execution runs backed by persisted `executions`, `agent_outputs`, `execution_logs`, and `approval_requests` state in Supabase for pause/resume recovery.
 
 ---
 
@@ -144,6 +144,6 @@ Indexes:
 
 ## 5. Migration & Retention Strategy
 
-- **Single Authoritative Tool:** **Alembic** in `backend/migrations/`. Never apply ad-hoc DDL manually to production Supabase without a corresponding Alembic revision.
+- **Single Authoritative Tool:** Idempotent SQL migrations in `supabase/migrations/` applied via Supabase Dashboard SQL Editor or `supabase db push`. Never apply untracked ad-hoc DDL to production Supabase.
 - **Deletion Behavior:** Deleting a workflow or agent uses soft-archiving (`is_archived` / `is_active`) when linked to historical runs, or `ON DELETE SET NULL` on execution foreign keys so audit history remains intact while preserving snapshot fields.
 - **Data Retention:** `execution_events` and `token_usage_records` retain full records for analytics; future retention/archival policies (e.g., pruning raw event payloads older than 90 days) will be implemented via scheduled DB maintenance without breaking summary metrics.

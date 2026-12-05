@@ -13,10 +13,10 @@
 
 - **Version:** Python 3.12+
 - **Linter & Formatter:** Ruff (`ruff check`, `ruff format --check`), configured in `backend/pyproject.toml` (100-char line length, 4-space indent).
-- **Type Hints:** Annotate all function parameters, return types, and Pydantic/SQLAlchemy models (`from __future__ import annotations` where helpful). Avoid `Any` unless wrapping arbitrary validated JSONB payloads.
+- **Type Hints:** Annotate all function parameters, return types, and Pydantic schemas (`from __future__ import annotations` where helpful). Avoid `Any` unless wrapping arbitrary validated JSONB payloads.
 - **Naming:**
   - `snake_case` for modules, functions, variables, and database columns
-  - `PascalCase` for classes, Pydantic schemas, SQLAlchemy models, and custom exceptions
+  - `PascalCase` for classes, Pydantic schemas, dataclasses, and custom exceptions
   - `UPPER_SNAKE_CASE` for module constants and env vars
 - **Docstrings:** Concise docstrings on all public modules, classes, services, and tool definitions; inline comments explain *why*, not *what*.
 

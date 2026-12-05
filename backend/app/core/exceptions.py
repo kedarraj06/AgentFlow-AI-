@@ -37,7 +37,7 @@ class AppError(Exception):
 
 
 class ValidationError(AppError):
-    status_code = status.HTTP_422_UNPROCESSABLE_ENTITY
+    status_code = 422
     code = "VALIDATION_ERROR"
 
 
@@ -118,7 +118,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             for err in exc.errors()
         ]
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=422,
             content=_error_payload("VALIDATION_ERROR", "Request validation failed.", details),
         )
 

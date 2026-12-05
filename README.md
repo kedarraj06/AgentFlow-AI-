@@ -1,6 +1,6 @@
 # AgentFlow AI
 
-> **Project Status:** Phase 0 — Project Foundation Established (documentation, architecture, design system, environment templates, and engineering standards). Application runtime code is not yet implemented.
+> **Project Status:** Local Full-Stack Implemented & Verified (`staging` / `main` synced). Production deployment (Vercel, Render) in progress.
 
 AgentFlow AI is a production-oriented, full-stack **multi-agent AI workflow orchestration platform**. It enables users to design, configure, execute, monitor, and govern multi-agent workflows where specialized AI agents collaborate through structured shared state, invoke permissioned tools, pause for human-in-the-loop approvals, and produce auditable results with cost and token visibility.
 
@@ -37,7 +37,7 @@ Single-prompt LLM interactions struggle with complex, multi-step objectives that
 | Layer | Technologies |
 | :--- | :--- |
 | **Frontend** | Next.js (App Router), React, TypeScript (strict), Tailwind CSS, shadcn/ui, Lucide React, `@xyflow/react`, TanStack Query, React Hook Form, Zod, Recharts |
-| **Backend** | Python 3.12+, FastAPI, Pydantic v2, `asyncio`, SQLAlchemy (async), Alembic, Pytest, Ruff |
+| **Backend** | Python 3.12+, FastAPI, Pydantic v2, `asyncio`, `supabase-py`, Pytest, Ruff |
 | **AI & Orchestration** | LangGraph, LangChain (selective), Google Gemini API (`google-genai`), provider abstraction layer, PostgreSQL checkpointing |
 | **Database & Auth** | PostgreSQL (Supabase), Supabase Auth, Row Level Security (RLS) |
 | **Deployment & CI** | Vercel (Frontend), Render (Backend + Worker), Docker, GitHub Actions |
@@ -73,11 +73,12 @@ AgentFlow-AI/
 │   ├── rules/
 │   └── skills/
 ├── .github/workflows/          # CI pipelines (to be populated in Phase 1)
-├── backend/                    # FastAPI service, LangGraph engine, Alembic migrations
-│   ├── app/                    # Planned modular backend packages
-│   ├── migrations/             # Planned Alembic migration scripts
-│   ├── tests/                  # Planned Pytest test suites
+├── backend/                    # FastAPI service, LangGraph engine, supabase-py repositories
+│   ├── app/                    # Modular backend packages (api, core, orchestration, providers, tools, services)
+│   ├── tests/                  # Pytest test suites
 │   └── .env.example
+├── supabase/
+│   └── migrations/             # Idempotent Supabase PostgreSQL SQL migrations & RLS policies
 ├── frontend/                   # Next.js App Router application
 │   ├── src/                    # Planned UI, features, hooks, services, types
 │   ├── tests/                  # Planned frontend tests

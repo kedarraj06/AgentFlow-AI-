@@ -12,11 +12,8 @@ Target deployment topology:
 
 1. Create separate **development** and **production** Supabase projects.
 2. Enable **Email/Password** auth (and configure Site URL + Redirect URLs to match your Vercel domain, e.g., `https://agentflow.example.com/auth/callback` and `/reset-password`).
-3. Use Supabase's **Connection Pooler** (Transaction/Session mode as appropriate—note `asyncpg` + SQLAlchemy and `langgraph-checkpoint-postgres` compatibility: use direct/session pooler string for Alembic migrations and verify `statement_cache_size=0` if using PgBouncer transaction pooling).
-4. Apply Alembic migrations via CI or controlled release step:
-   ```powershell
-   alembic upgrade head
-   ```
+3. Backend connects exclusively via `supabase-py` (`SUPABASE_URL` + `SUPABASE_SECRET_KEY` or legacy `SUPABASE_SERVICE_ROLE_KEY`), so no direct `DATABASE_URL` or PgBouncer pooler string is required.
+4. Apply the SQL schema once in Supabase Dashboard → SQL Editor (or `supabase db push`) from `supabase/migrations/202612050001_initial_schema.sql`.
 5. Verify PostgreSQL Row Level Security (RLS) is enabled on all user-owned tables.
 
 ---

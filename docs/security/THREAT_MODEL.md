@@ -2,7 +2,7 @@
 
 ## 1. Key Assets
 
-1. **Credentials & Secrets:** `GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, user JWTs.
+1. **Credentials & Secrets:** `GEMINI_API_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, user JWTs.
 2. **User Data:** Agent system instructions, workflow definitions, objectives, tool payloads, execution outputs, usage telemetry.
 3. **Compute & API Quotas:** Gemini API credits and Render worker execution capacity.
 4. **External Side Effects:** Actions triggered by sensitive tools (outbound API calls, webhooks).

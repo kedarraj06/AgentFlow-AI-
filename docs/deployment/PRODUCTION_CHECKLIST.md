@@ -21,9 +21,9 @@ Complete and verify every item below before marking Phase 8 (`Deployment Verifie
 
 ## 3. Database & Migrations
 - [ ] Separate production Supabase project provisioned with automated backups enabled
-- [ ] `alembic upgrade head` applied cleanly to production database
-- [ ] LangGraph PostgreSQL checkpointer tables initialized cleanly
-- [ ] Connection pooling tested under concurrent API + worker load
+- [ ] `supabase/migrations/202612050001_initial_schema.sql` applied cleanly to production Supabase project
+- [ ] `/api/v1/ready` confirms `supabase: connected` and `schema: ready`
+- [ ] Idempotent catalog & baseline seed verified
 
 ## 4. Infrastructure & Observability
 - [ ] Render Web Service deployed with `/api/v1/health` and `/api/v1/ready` passing

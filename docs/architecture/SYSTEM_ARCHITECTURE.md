@@ -15,7 +15,7 @@ AgentFlow AI is designed as a **modular monolith** backend paired with a **Next.
 5. **Agent Execution Layer (`backend/app/agents/`):** Agent runner, prompt assembly (separating trusted instructions from untrusted context), structured output parsing, bounded retry/timeout policy.
 6. **LLM Provider Abstraction Layer (`backend/app/providers/`):** Provider-agnostic interface (`BaseLLMProvider`) with `GeminiProvider` (`google-genai`) as the baseline implementation, normalizing token usage and error categories.
 7. **Tool Integration & Permission Layer (`backend/app/tools/`):** Controlled tool registry, per-agent allowlist enforcement, Pydantic argument/output validation, SSRF guards, sensitive-tool approval tagging, idempotency.
-8. **Database & Persistence Layer (`backend/app/models/`, `repositories/`, `migrations/`):** Async SQLAlchemy repositories, Alembic migrations, Supabase PostgreSQL with RLS, LangGraph Postgres checkpointer.
+8. **Database & Persistence Layer (`backend/app/core/supabase_client.py`, `repositories/`, `supabase/migrations/`):** Official `supabase-py` client repositories, Supabase SQL migrations, Supabase PostgreSQL with Row Level Security (RLS).
 9. **Observability & Monitoring Layer (`backend/app/core/logging.py`, `execution_events`, `token_usage_records`):** Structured JSON logging with secret redaction, correlation IDs, persisted execution event stream, token/cost telemetry.
 10. **Security & Configuration Layer (`backend/app/core/config.py`, `security.py`):** Typed Pydantic settings with startup validation, CORS allowlisting, JWT verification, redaction utilities.
 
@@ -28,8 +28,8 @@ flowchart LR
     User["User Browser"] -->|"HTTPS"| FE["Next.js App (Vercel)"]
     FE -->|"Supabase Auth (JWT)"| SupaAuth["Supabase Auth"]
     FE -->|"REST /api/v1 + SSE (Bearer JWT)"| API["FastAPI Web Service (Render)"]
-    API -->|"SQL / AsyncPool"| DB[("Supabase PostgreSQL + RLS")]
-    Worker["Background Worker (Render)"] -->|"Claims Queued Runs (SKIP LOCKED)"| DB
+    API -->|"supabase-py HTTPS"| DB[("Supabase PostgreSQL + RLS")]
+    Worker["Background Worker (Render)"] -->|"Claims Queued Runs (Optimistic Lock)"| DB
     Worker -->|"Checkpoints & Events"| DB
     Worker -->|"Structured LLM Calls"| Gemini["Google Gemini API"]
     Worker -->|"Allowlisted Tools (SSRF Guarded)"| Tools["External APIs / Web Search"]

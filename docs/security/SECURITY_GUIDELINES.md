@@ -20,7 +20,7 @@
 ## 3. Input Validation & Web Security
 
 - **Schema Validation:** Validate all request payloads via Pydantic v2 (backend) and Zod (frontend).
-- **SQL Injection Prevention:** Use parameterized SQLAlchemy queries exclusively; never interpolate user input into raw SQL strings.
+- **SQL Injection Prevention:** Use parameterized `supabase-py` PostgREST query builders exclusively; never interpolate user input into raw SQL strings.
 - **XSS Prevention:** Sanitize/escape rendered markdown/HTML outputs on the frontend (never use `dangerouslySetInnerHTML` on unescaped LLM/tool outputs).
 - **CORS Allowlist:** Configure `CORS_ORIGINS` strictly to explicit approved frontend origins (never `*` with credentials).
 - **Rate Limiting:** Apply per-user/IP rate limits on auth-adjacent, planning, and execution-creation endpoints.

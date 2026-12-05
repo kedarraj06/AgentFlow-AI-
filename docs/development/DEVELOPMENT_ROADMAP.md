@@ -29,7 +29,7 @@ AgentFlow AI is built incrementally across **9 phases (Phase 0–8)**. An **achi
 ### Phase 1 — Application Foundation
 - **Dependencies:** Phase 0 complete; Supabase dev project credentials configured locally.
 - **Deliverables:**
-  - `backend/`: FastAPI app, Pydantic settings validation, structured logging, `/api/v1/health` & `/api/v1/ready`, async SQLAlchemy + Alembic initial schema (`user_profiles`), Supabase JWT verification dependency, Dockerfile.
+  - `backend/`: FastAPI app, Pydantic settings validation, structured logging, `/api/v1/health` & `/api/v1/ready`, `supabase-py` client integration + SQL schema (`profiles`), Supabase JWT verification dependency, Dockerfile.
   - `frontend/`: Next.js App Router + strict TypeScript + Tailwind + semantic design tokens + `Inter`/`JetBrains Mono` + Supabase Auth pages (`/login`, `/register`, `/forgot-password`) + shared `AppShell` + `/dashboard` placeholder shell.
   - `.github/workflows/ci.yml`: Ruff lint/format, Pytest, ESLint, `tsc --noEmit`, Next.js build.
 - **Acceptance Criteria:** Authenticated user can log in via Supabase, call `GET /api/v1/me`, and view `AppShell`; CI passes.
