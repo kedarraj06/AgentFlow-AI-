@@ -143,3 +143,30 @@ async def test_agent_runner_retries_transient_error_and_pauses_on_sensitive_tool
     assert res.attempts == 2
     assert res.pending_tool_approval is not None
     assert res.pending_tool_approval["tool_key"] == "publish_webhook_report"
+
+
+def test_planner_resolves_agent_names_and_role_aliases() -> None:
+    from app.services.planner import resolve_planned_agent
+
+    agents = [
+        {"id": "1", "name": "Fact Checker", "role": "verifier"},
+        {"id": "2", "name": "Research Agent", "role": "researcher"},
+        {"id": "3", "name": "Analysis Agent", "role": "analyst"},
+        {"id": "4", "name": "Writer Agent", "role": "writer"},
+        {"id": "5", "name": "Reviewer Agent", "role": "reviewer"},
+    ]
+    ag, exact = resolve_planned_agent("Research Agent", agents)
+    assert exact is True
+    assert ag["id"] == "2"
+
+    ag2, exact2 = resolve_planned_agent("Analysis Agent", agents)
+    assert exact2 is True
+    assert ag2["id"] == "3"
+
+    ag3, exact3 = resolve_planned_agent("writer", agents)
+    assert exact3 is True
+    assert ag3["id"] == "4"
+
+    ag4, exact4 = resolve_planned_agent("Reviewer Agent", agents)
+    assert exact4 is True
+    assert ag4["id"] == "5"

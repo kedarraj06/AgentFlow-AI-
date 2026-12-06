@@ -30,6 +30,52 @@ class _PlannedWorkflowSchema(BaseModel):
     steps: list[_PlannedStepSchema]
 
 
+_ROLE_ALIASES = {
+    "plan": "planner",
+    "planning": "planner",
+    "research": "researcher",
+    "search": "researcher",
+    "analysis": "analyst",
+    "analyze": "analyst",
+    "write": "writer",
+    "writing": "writer",
+    "review": "reviewer",
+    "verify": "verifier",
+}
+
+
+def resolve_planned_agent(
+    requested_role: str, agents: list[dict[str, object]]
+) -> tuple[dict[str, object], bool]:
+    """Match an AI-planned role string against user agents by role, name, or alias."""
+    needle = requested_role.strip().lower()
+    stripped = needle.removesuffix(" agent").strip()
+
+    by_role = {str(a["role"]).strip().lower(): a for a in agents}
+    by_name = {str(a["name"]).strip().lower(): a for a in agents}
+
+    for candidate in (
+        needle,
+        stripped,
+        _ROLE_ALIASES.get(needle, ""),
+        _ROLE_ALIASES.get(stripped, ""),
+    ):
+        if candidate and candidate in by_role:
+            return by_role[candidate], True
+        if candidate and candidate in by_name:
+            return by_name[candidate], True
+
+    for ag in agents:
+        role_l = str(ag["role"]).strip().lower()
+        name_l = str(ag["name"]).strip().lower()
+        if (stripped and (stripped in role_l or stripped in name_l)) or (
+            role_l and role_l in needle
+        ):
+            return ag, True
+
+    return agents[0], False
+
+
 async def generate_plan_preview(
     client: Client,
     *,
@@ -43,7 +89,6 @@ async def generate_plan_preview(
     if not agents:
         raise ValidationError("Create or activate at least one agent before planning a workflow.")
 
-    by_role = {str(a["role"]).lower(): a for a in agents}
     agent_catalog = "\n".join(
         f"- role='{a['role']}', name='{a['name']}': {a.get('description', '')}" for a in agents
     )
@@ -54,7 +99,9 @@ async def generate_plan_preview(
         f"USER OBJECTIVE:\n{objective}\n\n"
         f"AVAILABLE AGENTS:\n{agent_catalog}\n\n"
         "Design a clear acyclic workflow (DAG) of 3 to 6 steps assigning each step to one of the "
-        "available agent roles. Use short alphanumeric step_keys (e.g. plan, research, analyze, write, review). "
+        "available agents. Set agent_role to the exact 'role' identifier from AVAILABLE AGENTS "
+        "(for example: 'planner', 'researcher', 'analyst', 'writer', 'reviewer'). "
+        "Use short alphanumeric step_keys (e.g. plan, research, analyze, write, review). "
         "Independent steps may share the same depends_on list to run in parallel."
         + (
             " Include a final review/publish step with requires_approval=true."
@@ -82,11 +129,10 @@ async def generate_plan_preview(
     if resp.fallback_used and resp.fallback_reason:
         warnings.append(resp.fallback_reason)
 
-    fallback_agent = agents[0]
     step_inputs: list[WorkflowStepInput] = []
     for idx, ps in enumerate(parsed.steps):
-        matched_agent = by_role.get(ps.agent_role.lower(), fallback_agent)
-        if ps.agent_role.lower() not in by_role:
+        matched_agent, exact_or_alias = resolve_planned_agent(ps.agent_role, agents)
+        if not exact_or_alias:
             warnings.append(
                 f"Role '{ps.agent_role}' mapped to active agent '{matched_agent['name']}'."
             )

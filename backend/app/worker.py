@@ -30,19 +30,20 @@ async def process_one_execution(execution_id: UUID) -> None:
     )
 
 
-async def worker_loop() -> None:
-    """Continuously poll Supabase executions queue and run claimed LangGraph workflows."""
+async def run_worker_until(stop_event: asyncio.Event, *, install_signals: bool = False) -> None:
+    """Poll Supabase executions queue until ``stop_event`` is set."""
     settings = get_settings()
     configure_logging(settings.log_level)
     worker_id = f"{socket.gethostname()}-{os.getpid()}"
-    stop_event = asyncio.Event()
 
-    def _request_stop(*_args) -> None:
-        stop_event.set()
+    if install_signals:
 
-    for sig in (signal.SIGINT, signal.SIGTERM):
-        with contextlib.suppress(Exception):
-            signal.signal(sig, _request_stop)
+        def _request_stop(*_args) -> None:
+            stop_event.set()
+
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            with contextlib.suppress(Exception):
+                signal.signal(sig, _request_stop)
 
     logger.info("AgentFlow worker started", extra={"extra_fields": {"worker_id": worker_id}})
 
@@ -90,6 +91,11 @@ async def worker_loop() -> None:
 
     reset_supabase_client()
     logger.info("AgentFlow worker stopped cleanly")
+
+
+async def worker_loop() -> None:
+    """Continuously poll Supabase executions queue and run claimed LangGraph workflows."""
+    await run_worker_until(asyncio.Event(), install_signals=True)
 
 
 if __name__ == "__main__":

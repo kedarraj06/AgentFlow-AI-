@@ -6,6 +6,10 @@ All notable milestones, architectural decisions, and phase completions are recor
 
 ## [Unreleased]
 
+### Planner Agent Resolution & Single-Service Worker Option (2026-12-06)
+- **Fixed (`backend/app/services/planner.py`):** Added normalized name, slug, and role alias resolution in `resolve_planned_agent()` so LLM-planned `agent_role` values like `"Research Agent"` or `"Analysis Agent"` map cleanly to the matching active agents instead of falling back to the newest agent.
+- **Added (`backend/app/core/config.py`, `backend/app/worker.py`, `backend/app/main.py`):** Added optional `ENABLE_EMBEDDED_WORKER` (`false` by default) to run the background queue worker inside the FastAPI lifespan for single-service Render Web deployments.
+
 ### Supabase-Only Backend Migration (2026-12-05)
 - **Changed:** Replaced SQLAlchemy, `asyncpg`, `psycopg`, Alembic, and `DATABASE_URL` requirement with the official `supabase-py` SDK (`app/core/supabase_client.py` and `app/repositories/supabase_repo.py`).
 - **Added:** Idempotent Supabase SQL migration [202612050001_initial_schema.sql](../../supabase/migrations/202612050001_initial_schema.sql) defining all application tables, indexes, triggers, and RLS policies.

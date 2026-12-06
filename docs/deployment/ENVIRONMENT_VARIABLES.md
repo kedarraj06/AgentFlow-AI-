@@ -31,6 +31,7 @@ All backend variables are **server-only** and must never be exposed to browser b
 | `DEFAULT_AGENT_TIMEOUT` | No | Private | `60` | Per-agent LLM/tool timeout in seconds |
 | `MAX_AGENT_RETRIES` | No | Private | `2` | Max bounded retries per transient failure |
 | `DEFAULT_WORKFLOW_TOKEN_BUDGET` | No | Private | `100000` | Default per-execution token ceiling |
+| `ENABLE_EMBEDDED_WORKER` | No | Private | `false` | Runs the Supabase queue worker inside FastAPI lifespan (`true` for single-service web deploys without a separate worker service) |
 
 > **Why `SECRET_KEY` is not needed:** User sessions and JWT signatures are issued and verified via **Supabase Auth** (`ES256` JWKS / Supabase Auth API), so no custom backend `SECRET_KEY` is required.
 

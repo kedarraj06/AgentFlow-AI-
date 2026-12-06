@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
@@ -22,6 +24,7 @@ from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.supabase_client import check_supabase_readiness, reset_supabase_client
 from app.middleware.request_context import RequestContextMiddleware
+from app.worker import run_worker_until
 
 logger = get_logger(__name__)
 
@@ -39,10 +42,19 @@ async def lifespan(_app: FastAPI):
                 "supabase": readiness.get("supabase"),
                 "schema": readiness.get("schema", "unknown"),
                 "missing_vars": readiness.get("missing_vars", []),
+                "embedded_worker": settings.enable_embedded_worker,
             }
         },
     )
+    worker_stop = asyncio.Event()
+    worker_task: asyncio.Task[None] | None = None
+    if settings.enable_embedded_worker:
+        worker_task = asyncio.create_task(run_worker_until(worker_stop, install_signals=False))
     yield
+    if worker_task is not None:
+        worker_stop.set()
+        with contextlib.suppress(asyncio.CancelledError):
+            await worker_task
     reset_supabase_client()
     logger.info("AgentFlow AI API shut down cleanly")
 

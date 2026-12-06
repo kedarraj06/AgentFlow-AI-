@@ -48,6 +48,7 @@ class Settings(BaseSettings):
 
     worker_poll_interval_seconds: float = 1.0
     worker_lease_seconds: int = 120
+    enable_embedded_worker: bool = False
 
     @property
     def cors_origin_list(self) -> list[str]:
