@@ -15,6 +15,7 @@ import {
   Textarea,
 } from "@/components/ui/primitives";
 import { formatRelativeDate } from "@/lib/utils";
+import { stripMarkdownPreview } from "@/lib/richResponse";
 import { ApiError } from "@/services/apiClient";
 import { api } from "@/services/endpoints";
 
@@ -144,9 +145,19 @@ export default function WorkflowDetailPage() {
               <Link
                 key={ex.id}
                 href={`/executions/${ex.id}`}
-                className="flex items-center justify-between py-3 hover:bg-hover/40"
+                className="flex items-center justify-between gap-4 py-3 px-2 rounded-sm hover:bg-hover/40"
               >
-                <span className="truncate pr-4 text-sm text-foreground">{ex.objective}</span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">{ex.objective}</p>
+                  {ex.final_output && (
+                    <p className="mt-0.5 truncate text-xs text-secondary">
+                      {stripMarkdownPreview(
+                        ex.final_output.summary ?? ex.final_output.deliverable,
+                        120
+                      )}
+                    </p>
+                  )}
+                </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <StatusBadge status={ex.status} />
                   <span className="text-xs text-secondary">

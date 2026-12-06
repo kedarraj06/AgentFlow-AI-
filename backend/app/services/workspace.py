@@ -66,13 +66,18 @@ def serialize_workflow(row: dict[str, Any]) -> WorkflowResponse:
             workflow_id=UUID(s["workflow_id"]),
             step_key=s["step_key"],
             title=s["title"],
+            node_type=str(s.get("node_type") or "ai.agent"),
             agent_id=UUID(s["agent_id"]) if s.get("agent_id") else None,
             agent_name=s.get("agent_name"),
             agent_role=s.get("agent_role"),
             step_order=int(s["step_order"]),
             depends_on=list(s.get("depends_on") or []),
+            edge_metadata=list(s.get("edge_metadata") or []),
+            config_json=dict(s.get("config_json") or {}),
             instructions_override=s.get("instructions_override"),
             requires_approval=bool(s.get("requires_approval", False)),
+            error_policy=str(s.get("error_policy") or "fail"),
+            timeout_seconds=int(s.get("timeout_seconds") or 60),
             position_x=float(s.get("position_x", 120.0)),
             position_y=float(s.get("position_y", 120.0)),
             created_at=s["created_at"],
@@ -85,6 +90,9 @@ def serialize_workflow(row: dict[str, Any]) -> WorkflowResponse:
         name=row["name"],
         description=row.get("description") or "",
         mode=row["mode"],
+        is_active=bool(row.get("is_active", True)),
+        category=str(row.get("category") or "general"),
+        tags=list(row.get("tags") or []),
         current_version_id=UUID(row["current_version_id"])
         if row.get("current_version_id")
         else None,
@@ -114,9 +122,12 @@ async def update_agent(
 async def _validate_step_agents(
     client: Client, user_id: UUID, steps: list[WorkflowStepInput]
 ) -> dict[str, dict[str, Any]]:
-    if any(s.agent_id is None for s in steps):
-        raise ValidationError("Every workflow step must be assigned to an active agent.")
+    ai_steps = [s for s in steps if str(s.node_type or "ai.agent").startswith("ai.")]
+    if any(s.agent_id is None for s in ai_steps):
+        raise ValidationError("Every AI Agent step must be assigned to an active agent.")
     agent_ids = list({str(s.agent_id) for s in steps if s.agent_id is not None})
+    if not agent_ids:
+        return {}
     res = await sb_exec(
         lambda: (
             client.table("agents")
@@ -131,6 +142,34 @@ async def _validate_step_agents(
     if missing:
         raise ValidationError(f"Agents not found or not owned by user: {', '.join(missing)}")
     return found
+
+
+def _build_step_row(
+    workflow_id: str,
+    version_id: str,
+    user_id: UUID,
+    s: WorkflowStepInput,
+    idx: int,
+) -> dict[str, Any]:
+    return {
+        "workflow_id": workflow_id,
+        "workflow_version_id": version_id,
+        "user_id": str(user_id),
+        "step_key": s.step_key,
+        "title": s.title,
+        "node_type": s.node_type or "ai.agent",
+        "agent_id": str(s.agent_id) if s.agent_id else None,
+        "step_order": idx,
+        "depends_on": s.depends_on,
+        "edge_metadata": s.edge_metadata,
+        "config_json": s.config_json,
+        "instructions_override": s.instructions_override,
+        "requires_approval": s.requires_approval,
+        "error_policy": s.error_policy,
+        "timeout_seconds": s.timeout_seconds,
+        "position_x": s.position_x,
+        "position_y": s.position_y,
+    }
 
 
 async def _publish_workflow_version(
@@ -156,14 +195,28 @@ async def _publish_workflow_version(
         {
             "id": s.step_key,
             "label": s.title,
-            "agent_id": str(s.agent_id),
-            "agent_name": agent_map.get(str(s.agent_id), {}).get("name", ""),
+            "node_type": s.node_type or "ai.agent",
+            "agent_id": str(s.agent_id) if s.agent_id else None,
+            "agent_name": agent_map.get(str(s.agent_id), {}).get("name", "") if s.agent_id else "",
+            "config_json": s.config_json,
             "position": {"x": s.position_x, "y": s.position_y},
         }
         for s in steps
     ]
     edges_json = [
-        {"id": f"{dep}->{s.step_key}", "source": dep, "target": s.step_key}
+        {
+            "id": f"{dep}->{s.step_key}",
+            "source": dep,
+            "target": s.step_key,
+            "source_handle": next(
+                (
+                    em.get("source_handle")
+                    for em in (s.edge_metadata or [])
+                    if isinstance(em, dict) and em.get("source") == dep
+                ),
+                None,
+            ),
+        }
         for s in steps
         for dep in s.depends_on
     ]
@@ -216,20 +269,16 @@ async def create_workflow(
     ordered_steps = validate_workflow_dag(payload.steps) if payload.steps else []
     agent_map = await _validate_step_agents(client, user_id, ordered_steps) if ordered_steps else {}
 
-    wf_res = await sb_exec(
-        lambda: (
-            client.table("workflows")
-            .insert(
-                {
-                    "user_id": str(user_id),
-                    "name": payload.name,
-                    "description": payload.description,
-                    "mode": payload.mode,
-                }
-            )
-            .execute()
-        )
-    )
+    wf_insert = {
+        "user_id": str(user_id),
+        "name": payload.name,
+        "description": payload.description,
+        "mode": payload.mode,
+        "is_active": payload.is_active,
+        "category": payload.category,
+        "tags": payload.tags,
+    }
+    wf_res = await sb_exec(lambda: client.table("workflows").insert(wf_insert).execute())
     wf = wf_res.data[0]
 
     version_id: str | None = None
@@ -238,20 +287,7 @@ async def create_workflow(
         version_id = ver["id"]
 
         step_rows = [
-            {
-                "workflow_id": wf["id"],
-                "workflow_version_id": version_id,
-                "user_id": str(user_id),
-                "step_key": s.step_key,
-                "title": s.title,
-                "agent_id": str(s.agent_id),
-                "step_order": idx,
-                "depends_on": s.depends_on,
-                "instructions_override": s.instructions_override,
-                "requires_approval": s.requires_approval,
-                "position_x": s.position_x,
-                "position_y": s.position_y,
-            }
+            _build_step_row(wf["id"], version_id, user_id, s, idx)
             for idx, s in enumerate(ordered_steps)
         ]
         await sb_exec(lambda: client.table("workflow_steps").insert(step_rows).execute())
@@ -271,6 +307,12 @@ async def update_workflow(
         updates["description"] = payload.description
     if payload.mode is not None:
         updates["mode"] = payload.mode
+    if payload.is_active is not None:
+        updates["is_active"] = payload.is_active
+    if payload.category is not None:
+        updates["category"] = payload.category
+    if payload.tags is not None:
+        updates["tags"] = payload.tags
     if payload.is_archived is not None:
         updates["is_archived"] = payload.is_archived
 
@@ -300,20 +342,7 @@ async def update_workflow(
             )
         )
         step_rows = [
-            {
-                "workflow_id": str(workflow_id),
-                "workflow_version_id": ver["id"],
-                "user_id": str(user_id),
-                "step_key": s.step_key,
-                "title": s.title,
-                "agent_id": str(s.agent_id),
-                "step_order": idx,
-                "depends_on": s.depends_on,
-                "instructions_override": s.instructions_override,
-                "requires_approval": s.requires_approval,
-                "position_x": s.position_x,
-                "position_y": s.position_y,
-            }
+            _build_step_row(str(workflow_id), ver["id"], user_id, s, idx)
             for idx, s in enumerate(ordered_steps)
         ]
         await sb_exec(lambda: client.table("workflow_steps").insert(step_rows).execute())
@@ -346,23 +375,19 @@ async def queue_execution(
     if not wf.get("steps"):
         raise ValidationError("Selected workflow has no steps configured.")
 
-    ex_res = await sb_exec(
-        lambda: (
-            client.table("executions")
-            .insert(
-                {
-                    "user_id": str(user_id),
-                    "workflow_id": wf["id"],
-                    "workflow_version_id": wf.get("current_version_id"),
-                    "objective": payload.objective,
-                    "status": "queued",
-                    "idempotency_key": payload.idempotency_key,
-                    "token_budget": payload.token_budget or settings.default_workflow_token_budget,
-                }
-            )
-            .execute()
-        )
-    )
+    ex_insert: dict[str, Any] = {
+        "user_id": str(user_id),
+        "workflow_id": wf["id"],
+        "workflow_version_id": wf.get("current_version_id"),
+        "objective": payload.objective,
+        "status": "queued",
+        "idempotency_key": payload.idempotency_key,
+        "token_budget": payload.token_budget or settings.default_workflow_token_budget,
+    }
+    if payload.initial_input:
+        ex_insert["final_output"] = {"trigger_input": payload.initial_input}
+
+    ex_res = await sb_exec(lambda: client.table("executions").insert(ex_insert).execute())
     execution = ex_res.data[0]
     await repo.append_execution_log(
         client,
@@ -391,13 +416,34 @@ async def decide_approval(
     if approval["status"] != "pending":
         raise ConflictError(f"Approval request is already '{approval['status']}'.")
 
+    exp_str = approval.get("expires_at")
+    if exp_str:
+        try:
+            exp_dt = datetime.fromisoformat(str(exp_str).replace("Z", "+00:00"))
+            if datetime.now(UTC) > exp_dt:
+                await repo.update_approval(client, str(approval_id), {"status": "expired"})
+                raise ConflictError("Approval request has expired.")
+        except ConflictError:
+            raise
+        except ValueError:
+            pass
+
     now_iso = datetime.now(UTC).isoformat()
     new_status = "approved" if payload.decision == "approve" else "rejected"
+    proposed = dict(approval.get("proposed_payload") or {})
+    if new_status == "approved" and payload.edited_payload is not None:
+        proposed = {**proposed, **payload.edited_payload, "edited_by_human": True}
+    payload_hash = hashlib.sha256(
+        json.dumps(proposed, sort_keys=True, default=str).encode("utf-8")
+    ).hexdigest()
+    proposed["approved_payload_hash"] = payload_hash
+
     updated = await repo.update_approval(
         client,
         str(approval_id),
         {
             "status": new_status,
+            "proposed_payload": proposed,
             "decision_note": payload.note,
             "decided_by": str(user_id),
             "decided_at": now_iso,

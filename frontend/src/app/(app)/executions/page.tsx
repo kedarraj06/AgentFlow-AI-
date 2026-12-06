@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw, StopCircle } from "lucide-react";
+import { Download, FileText, RefreshCw, StopCircle } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import {
   Button,
@@ -14,6 +14,7 @@ import {
   Skeleton,
   StatusBadge,
 } from "@/components/ui/primitives";
+import { stripMarkdownPreview } from "@/lib/richResponse";
 import { formatDurationMs, formatRelativeDate, formatTokens, formatUsd } from "@/lib/utils";
 import { ApiError } from "@/services/apiClient";
 import { api } from "@/services/endpoints";
@@ -113,6 +114,14 @@ export default function ExecutionsPage() {
                       >
                         {ex.objective}
                       </Link>
+                      {ex.final_output && (
+                        <p className="mt-1 line-clamp-1 text-xs text-secondary">
+                          {stripMarkdownPreview(
+                            ex.final_output.summary ?? ex.final_output.deliverable,
+                            110
+                          )}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={ex.status} />
@@ -152,9 +161,31 @@ export default function ExecutionsPage() {
                             <RefreshCw className="h-4 w-4 text-primary" />
                           </Button>
                         )}
+                        {ex.status === "completed" && (
+                          <>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => api.exportExecutionReport(ex.id, "pdf")}
+                              title="Download PDF Report"
+                              aria-label="Download PDF Report"
+                            >
+                              <Download className="h-4 w-4 text-primary" aria-hidden="true" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => api.exportExecutionReport(ex.id, "docx")}
+                              title="Download Word Report"
+                              aria-label="Download Word Report"
+                            >
+                              <FileText className="h-4 w-4 text-info" aria-hidden="true" />
+                            </Button>
+                          </>
+                        )}
                         <Link href={`/executions/${ex.id}`}>
                           <Button variant="secondary" size="sm">
-                            Inspect
+                            {ex.status === "completed" ? "View Report" : "Inspect"}
                           </Button>
                         </Link>
                       </div>

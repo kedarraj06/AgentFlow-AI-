@@ -28,10 +28,11 @@ Populate `backend/.env` and `frontend/.env.local` (or `frontend/.env`). Never co
 
 ## 3. Apply Supabase SQL Schema (One-Time Setup)
 
-Open your **Supabase Dashboard → SQL Editor** and run:
-- [supabase/migrations/202612050001_initial_schema.sql](../../supabase/migrations/202612050001_initial_schema.sql)
+Open your **Supabase Dashboard → SQL Editor** and run in order:
+1. [supabase/migrations/202612050001_initial_schema.sql](../../supabase/migrations/202612050001_initial_schema.sql)
+2. [supabase/migrations/202612060001_universal_automation.sql](../../supabase/migrations/202612060001_universal_automation.sql)
 
-This creates all tables (`profiles`, `tools`, `agents`, `agent_tool_permissions`, `workflows`, `workflow_versions`, `workflow_steps`, `executions`, `agent_outputs`, `execution_logs`, `approval_requests`, `model_pricing_configs`, `model_usage`), indexes, triggers, and Row Level Security (RLS) policies idempotently.
+This creates all core tables (`profiles`, `tools`, `agents`, `agent_tool_permissions`, `workflows`, `workflow_versions`, `workflow_steps`, `executions`, `agent_outputs`, `execution_logs`, `approval_requests`, `model_pricing_configs`, `model_usage`) and universal automation tables (`integration_connections`, `workflow_triggers`, `webhook_receipts`, `business_leads`, `workflow_artifacts`, `audit_logs`), indexes, triggers, and Row Level Security (RLS) policies idempotently.
 
 ---
 

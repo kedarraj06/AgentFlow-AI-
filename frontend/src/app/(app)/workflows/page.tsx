@@ -1,10 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { GitBranch, Play, Plus, Trash2, Workflow as WorkflowIcon } from "lucide-react";
+import {
+  GitBranch,
+  LayoutGrid,
+  List,
+  Play,
+  Plus,
+  Trash2,
+  Workflow as WorkflowIcon,
+} from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import {
   Button,
@@ -13,7 +21,9 @@ import {
   EmptyState,
   ErrorState,
   SearchField,
+  Select,
   Skeleton,
+  StatusBadge,
   Textarea,
 } from "@/components/ui/primitives";
 import { formatRelativeDate } from "@/lib/utils";
@@ -25,6 +35,8 @@ export default function WorkflowsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
+  const [modeFilter, setModeFilter] = useState("all");
+  const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
   const [archiveTarget, setArchiveTarget] = useState<Workflow | null>(null);
   const [runTarget, setRunTarget] = useState<Workflow | null>(null);
   const [objective, setObjective] = useState("");
@@ -52,13 +64,17 @@ export default function WorkflowsPage() {
     },
   });
 
-  const items = workflowsQuery.data?.items ?? [];
+  const items = useMemo(() => {
+    const raw = workflowsQuery.data?.items ?? [];
+    if (modeFilter === "all") return raw;
+    return raw.filter((w) => w.mode === modeFilter);
+  }, [workflowsQuery.data, modeFilter]);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Workflows"
-        description="Design reusable multi-agent workflows visually or with AI-assisted planning."
+        description="Build deterministic business automations, multi-agent pipelines, or hybrid orchestrations."
         actions={
           <Link href="/workflows/new">
             <Button size="sm">
@@ -70,15 +86,55 @@ export default function WorkflowsPage() {
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchField
-          value={search}
-          onChange={setSearch}
-          placeholder="Filter workflows by name..."
-          className="w-full sm:max-w-sm"
-        />
-        <p className="text-xs text-secondary tabular-nums">
-          {workflowsQuery.data?.total ?? 0} workflows
-        </p>
+        <div className="flex flex-wrap items-center gap-2.5 flex-1">
+          <SearchField
+            value={search}
+            onChange={setSearch}
+            placeholder="Filter workflows by name..."
+            className="w-full sm:max-w-xs"
+          />
+          <Select
+            value={modeFilter}
+            onChange={(e) => setModeFilter(e.target.value)}
+            className="h-9 w-44 text-xs"
+            aria-label="Filter by mode"
+          >
+            <option value="all">All modes</option>
+            <option value="automation">Automation (0 AI cost)</option>
+            <option value="ai_agents">AI Agents</option>
+            <option value="hybrid">Hybrid</option>
+          </Select>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <p className="text-xs text-secondary tabular-nums">{items.length} workflows</p>
+          <div className="flex items-center rounded-md border border-border bg-surface p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode("grid")}
+              aria-label="Grid view"
+              className={`rounded-sm p-1.5 ${
+                viewMode === "grid"
+                  ? "bg-primary/15 text-primary"
+                  : "text-secondary hover:text-foreground"
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("table")}
+              aria-label="Table view"
+              className={`rounded-sm p-1.5 ${
+                viewMode === "table"
+                  ? "bg-primary/15 text-primary"
+                  : "text-secondary hover:text-foreground"
+              }`}
+            >
+              <List className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
       </div>
 
       {workflowsQuery.isError && (
@@ -105,6 +161,64 @@ export default function WorkflowsPage() {
             </Link>
           }
         />
+      ) : viewMode === "table" ? (
+        <Card className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-border bg-elevated/60 text-muted uppercase">
+              <tr>
+                <th className="px-4 py-3">Workflow</th>
+                <th className="px-4 py-3">Mode</th>
+                <th className="px-4 py-3">Steps</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Updated</th>
+                <th className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {items.map((wf) => (
+                <tr key={wf.id} className="hover:bg-hover/40">
+                  <td className="px-4 py-3">
+                    <Link
+                      href={`/workflows/${wf.id}/builder`}
+                      className="text-sm font-semibold text-foreground hover:text-primary"
+                    >
+                      {wf.name}
+                    </Link>
+                    <p className="line-clamp-1 text-secondary">{wf.description}</p>
+                  </td>
+                  <td className="px-4 py-3 capitalize text-secondary">
+                    {wf.mode.replace(/_/g, " ")}
+                  </td>
+                  <td className="px-4 py-3 tabular-nums text-secondary">{wf.steps.length}</td>
+                  <td className="px-4 py-3">
+                    <StatusBadge status={wf.is_active !== false ? "active" : "cancelled"} />
+                  </td>
+                  <td className="px-4 py-3 text-secondary">
+                    {formatRelativeDate(wf.updated_at)}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="inline-flex items-center gap-1.5">
+                      <Link href={`/workflows/${wf.id}/builder`}>
+                        <Button variant="secondary" size="sm">
+                          <GitBranch className="h-3.5 w-3.5" /> Studio
+                        </Button>
+                      </Link>
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setRunTarget(wf);
+                          setObjective("");
+                        }}
+                      >
+                        <Play className="h-3.5 w-3.5" /> Run
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {items.map((wf) => (
@@ -112,27 +226,20 @@ export default function WorkflowsPage() {
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <Link
-                    href={`/workflows/${wf.id}`}
+                    href={`/workflows/${wf.id}/builder`}
                     className="text-base font-semibold text-foreground hover:text-primary"
                   >
                     {wf.name}
                   </Link>
-                  <span className="rounded-sm border border-border bg-elevated px-2 py-0.5 font-mono text-[11px] text-secondary">
-                    {wf.mode}
-                  </span>
+                  <StatusBadge status={wf.is_active !== false ? "active" : "cancelled"} />
                 </div>
                 <p className="mt-2 line-clamp-2 text-sm text-secondary">
                   {wf.description || "No description provided."}
                 </p>
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {wf.steps.map((s) => (
-                    <span
-                      key={s.id}
-                      className="rounded-sm border border-border bg-elevated px-2 py-0.5 text-xs text-secondary"
-                    >
-                      {s.agent_name || s.step_key}
-                    </span>
-                  ))}
+                <div className="mt-3 flex items-center gap-2 text-xs text-muted">
+                  <span className="capitalize">{wf.mode.replace(/_/g, " ")}</span>
+                  <span>•</span>
+                  <span>{wf.steps.length} steps</span>
                 </div>
               </div>
 
@@ -142,9 +249,9 @@ export default function WorkflowsPage() {
                 </span>
                 <div className="flex items-center gap-1.5">
                   <Link href={`/workflows/${wf.id}/builder`}>
-                    <Button variant="secondary" size="sm" title="Visual Builder">
+                    <Button variant="secondary" size="sm" title="Visual Studio">
                       <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
-                      Builder
+                      Studio
                     </Button>
                   </Link>
                   <Button

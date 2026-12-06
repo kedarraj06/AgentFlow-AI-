@@ -131,6 +131,16 @@ Indexes:
 - **`token_usage_records`:** `id (UUID PK)`, `execution_id (UUID FK ON DELETE CASCADE)`, `task_execution_id (UUID NULLABLE)`, `user_id (UUID FK)`, `provider (TEXT)`, `model_name (TEXT)`, `input_tokens (INT)`, `output_tokens (INT)`, `latency_ms (INT)`, `estimated_cost_usd (NUMERIC(12,6))`, `pricing_version (TEXT)`, `created_at`. Index `(user_id, created_at DESC)`.
 - **`audit_events`:** `id (UUID PK)`, `user_id (UUID FK)`, `event_type (TEXT)`, `resource_type (TEXT)`, `resource_id (UUID NULLABLE)`, `metadata (JSONB DEFAULT '{}')`, `created_at`.
 
+### 3.8 Universal Automation Extensions (`202612060001_universal_automation.sql`)
+- **`workflows` (extended):** added `is_active`, `category`, `tags`, `graph_json`, and expanded `mode` constraint to allow `automation`, `ai_agents`, `hybrid`, `visual`, `ai_planned`.
+- **`workflow_steps` (extended):** added `node_type` (`trigger.*`, `ai.*`, `logic.*`, `code.*`, `integration.*`, `hitl.*`, `output.*`), `config_json`, `edge_metadata` (branch handles), `error_policy` (`fail|continue|retry`), and `timeout_seconds`.
+- **`integration_connections`:** Stores Fernet-encrypted OAuth 2.0 tokens, API keys, webhook URLs, and BYOK provider credentials (`user_id`, `provider`, `account_label`, `auth_type`, `status`, `scopes`, `encrypted_credentials`, `metadata_json`, `expires_at`, `last_tested_at`).
+- **`workflow_triggers`:** Webhook tokens/secret hashes, cron expressions (`next_run_at`, `last_triggered_at`), Google Form triggers.
+- **`webhook_receipts`:** Unique `(trigger_id, dedup_key)` replay protection table for incoming webhooks & form submissions.
+- **`business_leads`:** Normalized & deterministically scored CRM lead pipeline (`customer_name`, `company_name`, `email`, `phone`, `product_requirement`, `quantity`, `budget`, `lead_score`, `lead_category`, `score_breakdown`, `lead_status`, `email_draft`, `email_sent`, `dedup_hash`).
+- **`workflow_artifacts`:** Metadata index for exported PDF, `.docx`, `.xlsx`, CSV, Markdown, and JSON reports.
+- **`audit_logs`:** Security & operational audit trail (all tables above enforce RLS `auth.uid() = user_id`).
+
 ---
 
 ## 4. Ownership, Row Level Security (RLS) & Auth Mapping

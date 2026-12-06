@@ -123,14 +123,15 @@ export default function AnalyticsPage() {
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={usage?.daily ?? []}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#27272f" />
-                  <XAxis dataKey="date" stroke="#a1a1aa" fontSize={11} />
-                  <YAxis stroke="#a1a1aa" fontSize={11} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" />
+                  <XAxis dataKey="date" stroke="var(--text-secondary)" fontSize={11} />
+                  <YAxis stroke="var(--text-secondary)" fontSize={11} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#18181f",
-                      borderColor: "#27272f",
-                      color: "#fafafa",
+                      backgroundColor: "var(--bg-elevated)",
+                      borderColor: "var(--border-default)",
+                      color: "var(--text-primary)",
+                      borderRadius: "8px",
                       fontSize: "12px",
                     }}
                   />
@@ -138,8 +139,8 @@ export default function AnalyticsPage() {
                     type="monotone"
                     dataKey="input_tokens"
                     stackId="1"
-                    stroke="#6366f1"
-                    fill="#6366f1"
+                    stroke="var(--chart-2)"
+                    fill="var(--chart-2)"
                     fillOpacity={0.35}
                     name="Input Tokens"
                   />
@@ -147,8 +148,8 @@ export default function AnalyticsPage() {
                     type="monotone"
                     dataKey="output_tokens"
                     stackId="1"
-                    stroke="#8b5cf6"
-                    fill="#8b5cf6"
+                    stroke="var(--chart-1)"
+                    fill="var(--chart-1)"
                     fillOpacity={0.5}
                     name="Output Tokens"
                   />
@@ -164,18 +165,24 @@ export default function AnalyticsPage() {
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={usage?.daily ?? []}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#27272f" />
-                  <XAxis dataKey="date" stroke="#a1a1aa" fontSize={11} />
-                  <YAxis stroke="#a1a1aa" fontSize={11} allowDecimals={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" />
+                  <XAxis dataKey="date" stroke="var(--text-secondary)" fontSize={11} />
+                  <YAxis stroke="var(--text-secondary)" fontSize={11} allowDecimals={false} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#18181f",
-                      borderColor: "#27272f",
-                      color: "#fafafa",
+                      backgroundColor: "var(--bg-elevated)",
+                      borderColor: "var(--border-default)",
+                      color: "var(--text-primary)",
+                      borderRadius: "8px",
                       fontSize: "12px",
                     }}
                   />
-                  <Bar dataKey="executions" fill="#8b5cf6" radius={[4, 4, 0, 0]} name="Runs" />
+                  <Bar
+                    dataKey="executions"
+                    fill="var(--chart-1)"
+                    radius={[4, 4, 0, 0]}
+                    name="Runs"
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>

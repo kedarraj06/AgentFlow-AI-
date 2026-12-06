@@ -3,17 +3,21 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck } from "lucide-react";
+import { Moon, Plug, ShieldCheck, Sun } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { useTheme } from "@/components/providers";
 import { Button, Card, ErrorState, Input, Select, Skeleton } from "@/components/ui/primitives";
+import { cn } from "@/lib/utils";
 import { ApiError } from "@/services/apiClient";
 import { api } from "@/services/endpoints";
 
 export default function SettingsPage() {
   const queryClient = useQueryClient();
+  const { theme, toggleTheme } = useTheme();
   const profileQuery = useQuery({ queryKey: ["me"], queryFn: api.getProfile });
   const modelsQuery = useQuery({ queryKey: ["me", "models"], queryFn: api.listModels });
 
+  const [section, setSection] = useState<"general" | "ai" | "credentials" | "appearance">("general");
   const [displayName, setDisplayName] = useState("");
   const [defaultModel, setDefaultModel] = useState("gemini-3.5-flash-lite");
   const [tokenBudget, setTokenBudget] = useState("100000");
@@ -77,89 +81,193 @@ export default function SettingsPage() {
         </div>
       )}
 
-      <Card className="max-w-2xl space-y-5 p-6">
-        <div>
-          <label htmlFor="set-name" className="mb-1 block text-xs font-medium text-secondary">
-            Display Name
-          </label>
-          <Input
-            id="set-name"
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="set-model" className="mb-1 block text-xs font-medium text-secondary">
-            Default Gemini Model
-          </label>
-          <Select
-            id="set-model"
-            value={defaultModel}
-            onChange={(e) => setDefaultModel(e.target.value)}
+      {/* Organized Settings Section Navigation */}
+      <div className="flex flex-wrap gap-1.5 border-b border-border pb-3">
+        {(
+          [
+            { id: "general", label: "General & Account" },
+            { id: "ai", label: "AI Providers & Budgets" },
+            { id: "credentials", label: "Credentials & Security" },
+            { id: "appearance", label: "Appearance" },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setSection(tab.id)}
+            className={cn(
+              "rounded-sm px-3 py-1.5 text-xs font-medium transition-colors",
+              section === tab.id
+                ? "bg-primary/15 text-primary"
+                : "text-secondary hover:bg-hover hover:text-foreground"
+            )}
           >
-            {Array.from(
-              new Set([
-                defaultModel,
-                ...(modelsQuery.data?.models ?? [
-                  "gemini-3.5-flash-lite",
-                  "gemini-3.5-flash",
-                  "gemini-2.5-pro",
-                ]),
-              ])
-            ).map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </Select>
-          {modelsQuery.data && (
-            <p className="mt-1 font-mono text-[11px] text-secondary">
-              Backend configured: {modelsQuery.data.configured_default} · Automatic fallback:{" "}
-              {modelsQuery.data.fallback_model}
-            </p>
-          )}
-        </div>
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+      {section === "general" && (
+        <Card className="max-w-2xl space-y-5 p-6">
+          <h2 className="text-base font-semibold text-foreground">Account Profile</h2>
           <div>
-            <label htmlFor="set-budget" className="mb-1 block text-xs font-medium text-secondary">
-              Default Workflow Token Budget
+            <label htmlFor="set-name" className="mb-1 block text-xs font-medium text-secondary">
+              Display Name
             </label>
             <Input
-              id="set-budget"
-              type="number"
-              value={tokenBudget}
-              onChange={(e) => setTokenBudget(e.target.value)}
+              id="set-name"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
             />
           </div>
-          <div>
-            <label htmlFor="set-cost" className="mb-1 block text-xs font-medium text-secondary">
-              Monthly Estimated Cost Cap (USD, optional)
-            </label>
-            <Input
-              id="set-cost"
-              type="number"
-              step="0.01"
-              placeholder="e.g., 25.00"
-              value={costLimit}
-              onChange={(e) => setCostLimit(e.target.value)}
-            />
+          <div className="flex justify-end border-t border-border pt-4">
+            <Button
+              loading={updateMutation.isPending}
+              onClick={() => {
+                setSaved(false);
+                updateMutation.mutate();
+              }}
+            >
+              Save Profile
+            </Button>
           </div>
-        </div>
+        </Card>
+      )}
 
-        <div className="flex justify-end border-t border-border pt-4">
-          <Button
-            loading={updateMutation.isPending}
-            onClick={() => {
-              setSaved(false);
-              updateMutation.mutate();
-            }}
-          >
-            Save Settings
-          </Button>
+      {section === "ai" && (
+        <Card className="max-w-2xl space-y-5 p-6">
+          <h2 className="text-base font-semibold text-foreground">Default Model &amp; Guardrails</h2>
+          <div>
+            <label htmlFor="set-model" className="mb-1 block text-xs font-medium text-secondary">
+              Default Gemini Model
+            </label>
+            <Select
+              id="set-model"
+              value={defaultModel}
+              onChange={(e) => setDefaultModel(e.target.value)}
+            >
+              {Array.from(
+                new Set([
+                  defaultModel,
+                  ...(modelsQuery.data?.models ?? [
+                    "gemini-3.5-flash-lite",
+                    "gemini-3.5-flash",
+                    "gemini-2.5-pro",
+                  ]),
+                ])
+              ).map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </Select>
+            {modelsQuery.data && (
+              <p className="mt-1 font-mono text-[11px] text-secondary">
+                Configured default: {modelsQuery.data.configured_default} · Automatic fallback:{" "}
+                {modelsQuery.data.fallback_model}
+              </p>
+            )}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="set-budget" className="mb-1 block text-xs font-medium text-secondary">
+                Default Workflow Token Budget
+              </label>
+              <Input
+                id="set-budget"
+                type="number"
+                value={tokenBudget}
+                onChange={(e) => setTokenBudget(e.target.value)}
+              />
+            </div>
+            <div>
+              <label htmlFor="set-cost" className="mb-1 block text-xs font-medium text-secondary">
+                Monthly Estimated Cost Cap (USD, optional)
+              </label>
+              <Input
+                id="set-cost"
+                type="number"
+                step="0.01"
+                placeholder="e.g., 25.00"
+                value={costLimit}
+                onChange={(e) => setCostLimit(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end border-t border-border pt-4">
+            <Button
+              loading={updateMutation.isPending}
+              onClick={() => {
+                setSaved(false);
+                updateMutation.mutate();
+              }}
+            >
+              Save AI Settings
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {section === "credentials" && (
+        <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
+          <Card className="flex flex-col justify-between p-5 space-y-3">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">API Keys &amp; OAuth Connections</h2>
+              <p className="mt-1 text-xs text-secondary">
+                Manage encrypted BYOK OpenAI/Anthropic/Gemini keys, Google OAuth 2.0, Slack, Telegram, Notion, and GitHub connections.
+              </p>
+            </div>
+            <Link href="/integrations">
+              <Button size="sm" variant="secondary">
+                <Plug className="h-3.5 w-3.5" /> Open Integrations Hub
+              </Button>
+            </Link>
+          </Card>
+
+          <Card className="flex flex-col justify-between p-5 space-y-3">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">Account Security &amp; Sessions</h2>
+              <p className="mt-1 text-xs text-secondary">
+                Review JWT authentication status, password update, and workspace isolation settings.
+              </p>
+            </div>
+            <Link href="/settings/security">
+              <Button size="sm" variant="secondary">
+                <ShieldCheck className="h-3.5 w-3.5" /> Security &amp; Profile
+              </Button>
+            </Link>
+          </Card>
         </div>
-      </Card>
+      )}
+
+      {section === "appearance" && (
+        <Card className="max-w-xl p-6 space-y-4">
+          <h2 className="text-base font-semibold text-foreground">Interface Theme</h2>
+          <p className="text-xs text-secondary">
+            Switch cleanly between AgentFlow AI Light and Dark workspace palettes.
+          </p>
+          <div className="flex items-center justify-between rounded-md border border-border bg-elevated/40 p-4">
+            <div className="flex items-center gap-3">
+              {theme === "dark" ? (
+                <Moon className="h-5 w-5 text-primary" />
+              ) : (
+                <Sun className="h-5 w-5 text-primary" />
+              )}
+              <div>
+                <div className="text-sm font-medium capitalize text-foreground">
+                  {theme} Mode Active
+                </div>
+                <div className="text-xs text-secondary">Persisted locally in your browser</div>
+              </div>
+            </div>
+            <Button type="button" size="sm" variant="secondary" onClick={toggleTheme}>
+              Switch to {theme === "dark" ? "Light" : "Dark"}
+            </Button>
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

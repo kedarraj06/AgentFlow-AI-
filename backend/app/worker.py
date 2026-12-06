@@ -7,13 +7,22 @@ import contextlib
 import os
 import signal
 import socket
+from datetime import UTC, datetime
 from uuid import UUID
 
 from app.core.config import get_settings
 from app.core.logging import configure_logging, get_logger
-from app.core.supabase_client import check_supabase_readiness, get_supabase, reset_supabase_client
+from app.core.supabase_client import (
+    check_supabase_readiness,
+    get_supabase,
+    reset_supabase_client,
+    sb_exec,
+)
 from app.orchestration.engine import OrchestrationEngine
 from app.repositories import supabase_repo as repo
+from app.schemas.executions import ExecutionCreate
+from app.services import workspace as ws
+from app.services.cron_utils import compute_next_cron_run
 
 logger = get_logger(__name__)
 
@@ -70,6 +79,7 @@ async def run_worker_until(stop_event: asyncio.Event, *, install_signals: bool =
 
         try:
             client = get_supabase(settings)
+            await _dispatch_due_scheduled_triggers(client)
             exec_id_str = await repo.claim_next_queued_execution(
                 client, worker_id, settings.worker_lease_seconds
             )
@@ -91,6 +101,56 @@ async def run_worker_until(stop_event: asyncio.Event, *, install_signals: bool =
 
     reset_supabase_client()
     logger.info("AgentFlow worker stopped cleanly")
+
+
+async def _dispatch_due_scheduled_triggers(client) -> None:
+    """Poll workflow_triggers for due cron schedules and enqueue executions idempotently."""
+    now = datetime.now(UTC)
+    now_iso = now.isoformat()
+    try:
+        res = await sb_exec(
+            lambda: (
+                client.table("workflow_triggers")
+                .select("*")
+                .eq("is_active", True)
+                .eq("trigger_type", "schedule")
+                .lte("next_run_at", now_iso)
+                .limit(10)
+                .execute()
+            )
+        )
+    except Exception:
+        return
+
+    for trig in res.data or []:
+        cron_expr = trig.get("cron_expression")
+        if not cron_expr:
+            continue
+        try:
+            next_run = compute_next_cron_run(str(cron_expr), after=now).isoformat()
+            await sb_exec(
+                lambda t=trig, nr=next_run: (
+                    client.table("workflow_triggers")
+                    .update({"last_triggered_at": now_iso, "next_run_at": nr})
+                    .eq("id", t["id"])
+                    .execute()
+                )
+            )
+            await ws.queue_execution(
+                client,
+                UUID(trig["user_id"]),
+                ExecutionCreate(
+                    workflow_id=UUID(trig["workflow_id"]),
+                    objective=f"Scheduled run: {trig.get('name', 'Cron Trigger')}",
+                    idempotency_key=f"cron:{trig['id']}:{now.strftime('%Y%m%d%H%M')}",
+                    initial_input={"scheduled_at": now_iso, "trigger_id": trig["id"]},
+                ),
+            )
+        except Exception as exc:
+            logger.warning(
+                "Failed dispatching scheduled trigger",
+                extra={"extra_fields": {"trigger_id": trig.get("id"), "error": str(exc)}},
+            )
 
 
 async def worker_loop() -> None:

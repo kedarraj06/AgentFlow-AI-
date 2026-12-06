@@ -19,16 +19,16 @@ Single-prompt LLM interactions struggle with complex, multi-step objectives that
 
 ---
 
-## Core Capabilities (Planned)
+## Core Capabilities
 
-- **Multi-Agent Orchestration:** LangGraph-driven state machine supporting sequential, parallel, and conditional execution with cycle detection and step/token budgets.
-- **AI Agent Management:** Configurable agent profiles (role, system instructions, LLM provider/model, temperature, timeouts, retry policies, and assigned tool permissions).
-- **Task Planning & Delegation:** AI-assisted task decomposition validated deterministically for schema correctness and DAG acyclicity before execution.
-- **Visual Workflow Builder:** Interactive node-and-edge editor (`@xyflow/react`) plus manual and AI-assisted configuration and versioning.
-- **Controlled Tool Registry:** Permissioned, schema-validated tool execution with timeouts, SSRF/injection defenses, and audit logging.
-- **Human-in-the-Loop Approvals:** Interruptible execution checkpoints that pause before sensitive actions and resume only upon authenticated user approval.
-- **Observability & Cost Analytics:** Execution history, structured logs, Server-Sent Events (SSE) progress updates, token tracking, configurable budgets, and real-data analytics dashboards.
-- **Authentication & Isolation:** Supabase Auth with JWT validation and user-level resource ownership enforced by backend authorization and PostgreSQL Row Level Security (RLS).
+- **3-Mode Unified Workflow Engine:** Build zero-LLM deterministic **Business Automations**, autonomous **Multi-Agent AI Workflows**, or **Hybrid Orchestration** workflows uniting triggers, conditional logic, isolated code, AI agents, app actions, and human approvals.
+- **3-Panel Visual Workflow Studio:** Interactive `@xyflow/react` Studio featuring a searchable node library, drag-and-drop canvas with copy/paste/undo/redo/auto-layout, multi-port conditional branch routing (`if_else`, `switch`, `lead_score`), Monaco Editor for isolated Python/JS/JSON transforms, expression mapping (`{{trigger.output.field | 'default'}}`), single-node testing, and bottom AI Co-Pilot & Live Execution drawers.
+- **Integrations Hub & Google Workspace OAuth 2.0:** Fernet-encrypted credential vault supporting Google Workspace OAuth (Sheets, Forms, Gmail, Drive, Calendar), Slack, Telegram, Notion, GitHub, HTTP Bearer/REST requests, and BYOK OpenAI / Anthropic / Gemini keys.
+- **Webhook, Cron & Google Forms Lead Automation:** Token-authenticated webhook receivers with idempotent replay protection (`webhook_receipts`), 5-field UTC cron scheduling in the worker, deterministic Hot/Warm/Cold lead scoring (`business_leads`), and real CRM pipeline analytics (`/leads`).
+- **AI Agent Management & Multi-LLM Providers:** Configurable agent profiles (`gemini`, `openai`, `anthropic`) with tool permissions, timeouts, retry policies, and BYOK resolution.
+- **Human-in-the-Loop Approvals:** Interruptible execution checkpoints supporting **Edit & Approve** payload overrides before sensitive actions (e.g., outbound Gmail emails) resume.
+- **Observability, Templates, Artifacts & Reports:** Live SSE execution streams, 12 verified workflow templates (`/templates`), natural-language AI workflow generator (`/assistant`), export history (`/artifacts`), canonical `RichResponse` v1.0 rendering, and backend PDF, Word (`.docx`), Excel (`.xlsx`), CSV, Markdown, and JSON exports.
+- **Authentication & Isolation:** Supabase Auth JWT validation and user-level resource ownership enforced by backend authorization and PostgreSQL Row Level Security (RLS).
 
 ---
 
@@ -36,8 +36,8 @@ Single-prompt LLM interactions struggle with complex, multi-step objectives that
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | Next.js (App Router), React, TypeScript (strict), Tailwind CSS, shadcn/ui, Lucide React, `@xyflow/react`, TanStack Query, React Hook Form, Zod, Recharts |
-| **Backend** | Python 3.12+, FastAPI, Pydantic v2, `asyncio`, `supabase-py`, Pytest, Ruff |
+| **Frontend** | Next.js (App Router), React, TypeScript (strict), Tailwind CSS, shadcn/ui, Lucide React, `@xyflow/react`, `@monaco-editor/react`, TanStack Query, React Hook Form, Zod, Recharts, `react-markdown`, `mermaid` |
+| **Backend** | Python 3.12+, FastAPI, Pydantic v2, `asyncio`, `supabase-py`, `cryptography`, `reportlab`, `python-docx`, `openpyxl`, `matplotlib`, `pillow`, Pytest, Ruff |
 | **AI & Orchestration** | LangGraph, LangChain (selective), Google Gemini API (`google-genai`), provider abstraction layer, PostgreSQL checkpointing |
 | **Database & Auth** | PostgreSQL (Supabase), Supabase Auth, Row Level Security (RLS) |
 | **Deployment & CI** | Vercel (Frontend), Render (Backend + Worker), Docker, GitHub Actions |

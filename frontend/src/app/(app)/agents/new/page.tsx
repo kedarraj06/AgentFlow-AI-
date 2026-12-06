@@ -16,6 +16,7 @@ const agentSchema = z.object({
   role: z.string().min(2, "Role is required"),
   description: z.string().max(1000).optional(),
   system_instructions: z.string().min(10, "Provide clear system instructions"),
+  provider: z.enum(["gemini", "openai", "anthropic"]).default("gemini"),
   model_name: z.string().min(2),
   temperature: z.coerce.number().min(0).max(2),
   timeout_seconds: z.coerce.number().int().min(5).max(300),
@@ -35,17 +36,27 @@ export default function NewAgentPage() {
 
   const {
     register,
+    watch,
+    setValue,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<AgentFormValues>({
     resolver: zodResolver(agentSchema),
     defaultValues: {
+      provider: "gemini",
       model_name: "gemini-3.5-flash-lite",
       temperature: 0.3,
       timeout_seconds: 60,
       max_retries: 2,
     },
   });
+
+  const selectedProvider = watch("provider");
+  const modelChoicesByProvider: Record<string, string[]> = {
+    gemini: modelsQuery.data?.models ?? ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-3.5-flash-lite"],
+    openai: ["gpt-4o", "gpt-4o-mini", "gpt-4.1", "o3-mini"],
+    anthropic: ["claude-3-7-sonnet-latest", "claude-3-5-haiku-latest", "claude-3-5-sonnet-latest"],
+  };
 
   const createMutation = useMutation({
     mutationFn: (values: AgentFormValues) =>
@@ -54,7 +65,7 @@ export default function NewAgentPage() {
         role: values.role,
         description: values.description ?? "",
         system_instructions: values.system_instructions,
-        provider: "gemini",
+        provider: values.provider,
         model_name: values.model_name,
         model_params: { temperature: values.temperature, max_output_tokens: 2048 },
         timeout_seconds: values.timeout_seconds,
@@ -137,18 +148,36 @@ export default function NewAgentPage() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-4">
-            <div className="md:col-span-2">
+            <div>
+              <label htmlFor="ag-provider" className="mb-1 block text-xs font-medium text-secondary">
+                LLM Provider
+              </label>
+              <Select
+                id="ag-provider"
+                {...register("provider", {
+                  onChange: (e) => {
+                    const p = e.target.value as "gemini" | "openai" | "anthropic";
+                    const list = modelChoicesByProvider[p] ?? [];
+                    if (list[0]) setValue("model_name", list[0]);
+                  },
+                })}
+              >
+                <option value="gemini">Google Gemini</option>
+                <option value="openai">OpenAI (BYOK / Env)</option>
+                <option value="anthropic">Anthropic Claude (BYOK / Env)</option>
+              </Select>
+            </div>
+
+            <div>
               <label htmlFor="ag-model" className="mb-1 block text-xs font-medium text-secondary">
-                Gemini Model
+                Model Name
               </label>
               <Select id="ag-model" {...register("model_name")}>
-                {(modelsQuery.data?.models ?? ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-pro"]).map(
-                  (m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  )
-                )}
+                {(modelChoicesByProvider[selectedProvider] ?? []).map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
               </Select>
             </div>
 

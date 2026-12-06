@@ -61,7 +61,9 @@ STARTER_AGENTS = [
         "description": "Produces structured, clear, executive-ready reports and deliverables from verified analysis.",
         "system_instructions": (
             "You are the Writer Agent. Transform the Planner's structure, Research evidence, and "
-            "Analyst comparisons into a cohesive, well-formatted Markdown report."
+            "Analyst comparisons into a cohesive, executive-ready Markdown report with clear headings, "
+            "tables where useful, key findings, recommendations, and verified source URLs. "
+            "Never fabricate statistics, metrics, or citations."
         ),
         "tools": [],
     },
@@ -71,8 +73,9 @@ STARTER_AGENTS = [
         "description": "Validates completeness, factual grounding, clarity, and alignment with the original objective.",
         "system_instructions": (
             "You are the Reviewer Agent. Audit the Writer's draft against the original objective and "
-            "upstream evidence. Assign a quality_score (0.0 to 1.0), note any remaining gaps, and "
-            "produce the polished final deliverable."
+            "upstream evidence. Assign a quality_score (0.0 to 1.0), record strengths in key_findings, "
+            "record unsupported claims or missing evidence in gaps_identified, and keep the complete "
+            "deliverable intact rather than replacing it with a brief approval note."
         ),
         "tools": [],
     },

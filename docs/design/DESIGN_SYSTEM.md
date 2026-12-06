@@ -51,6 +51,7 @@ AgentFlow AI uses a **dark-first, developer-focused SaaS visual language** inspi
 | Warning | `--status-warning` | `#B45309` | Waiting for approval, warning |
 | Error | `--status-error` | `#DC2626` | Failed, destructive |
 | Information | `--status-info` | `#2563EB` | Running, informational |
+| Chart Palette (`--chart-1`..`--chart-6`) | `--chart-1`..`--chart-6` | `#8B5CF6`, `#6366F1`, `#3B82F6`, `#22C55E`, `#F59E0B`, `#EC4899` (dark) / tuned accessible light counterparts | Recharts report & analytics visualizations |
 
 ### 2.3 Contrast & Accessibility Verification Rule
 - Target **WCAG 2.2 AA** (`>= 4.5:1` for normal text, `>= 3:1` for large text and UI components).
@@ -105,6 +106,6 @@ All components live under `frontend/src/components/` (`ui/`, `layout/`, `agents/
 
 - **Primitives (`ui/`):** `Button`, `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, `Dialog`, `ConfirmationDialog`, `Card`, `Table`, `Tabs`, `Tooltip`, `StatusBadge`, `DropdownMenu`, `SearchField`, `Pagination`, `Skeleton`, `EmptyState`, `ErrorState`.
 - **Layout (`layout/`):** `AppShell`, `SidebarNav`, `TopBar`, `PageHeader`, `ThemeToggle`, `UserMenu`, `ApprovalIndicator`.
-- **Domain (`agents/`, `workflows/`, `dashboard/`):** `AgentCard`, `WorkflowCard`, `WorkflowNodeCard`, `MetricCard`, `ExecutionTimeline`, `LogViewer`, `ApprovalCard`.
+- **Domain (`agents/`, `workflows/`, `dashboard/`, `responses/`):** `AgentCard`, `WorkflowCard`, `WorkflowNodeCard`, `MetricCard`, `ExecutionTimeline`, `LogViewer`, `ApprovalCard`, plus the global `responses/` rendering system (`RichResponseRenderer`, `ReportViewer`, `ReportHeader`, `ReportSection`, `MarkdownRenderer`, `CodeBlock`, `ReportTable`, `ReportChart`, `WorkflowDiagram`, `ExecutionDagGraph`, `KeyTakeawayCard`, `InsightCard`, `MetricCard`, `SourceCitationCard`, `ImageGallery`, `ReportExportMenu`).
 
 Every interactive component must define default, hover, focus-visible (`2px` ring using `--accent-primary`), active, disabled, and loading states, and respect `prefers-reduced-motion`.

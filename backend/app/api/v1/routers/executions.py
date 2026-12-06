@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 from datetime import UTC, datetime
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Request, status
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from supabase import Client
 
 from app.api.dependencies import get_bootstrapped_user, get_supabase_client
 from app.core.exceptions import ConflictError
 from app.core.security import AuthenticatedUser
-from app.core.supabase_client import get_supabase
+from app.core.supabase_client import get_supabase, sb_exec
 from app.repositories import supabase_repo as repo
 from app.schemas.common import PaginatedResponse
 from app.schemas.executions import (
@@ -25,6 +27,15 @@ from app.schemas.executions import (
     ExecutionResponse,
 )
 from app.services import workspace as ws
+from app.services.exporter import (
+    generate_csv_bytes,
+    generate_docx_bytes,
+    generate_markdown_bytes,
+    generate_pdf_bytes,
+    generate_xlsx_bytes,
+    sanitize_filename,
+)
+from app.services.report_formatter import build_canonical_rich_report
 
 router = APIRouter(prefix="/executions", tags=["executions"])
 
@@ -80,11 +91,124 @@ async def get_execution_detail(
     outputs = await repo.list_agent_outputs(client, ex["id"])
     logs = await repo.list_execution_logs(client, ex["id"])
 
+    wf_name: str | None = None
+    if ex.get("workflow_id"):
+        try:
+            wf_obj = await repo.get_owned_workflow(client, user.id, UUID(str(ex["workflow_id"])))
+            wf_name = wf_obj.get("name")
+        except Exception:
+            wf_name = None
+
+    rich_report = None
+    if ex.get("final_output") or any(
+        o.get("status") == "completed" and o.get("output_payload") for o in outputs
+    ):
+        rich_report = build_canonical_rich_report(
+            objective=ex["objective"],
+            final_output=ex.get("final_output"),
+            agent_outputs=outputs,
+            workflow_name=wf_name,
+            execution_id=str(ex["id"]),
+            generated_at=str(
+                ex.get("completed_at") or ex.get("updated_at") or ex.get("created_at") or ""
+            ),
+        )
+
     base = ExecutionResponse.model_validate(ex)
     return ExecutionDetailResponse(
         **base.model_dump(),
+        workflow_name=wf_name,
+        rich_report=rich_report,
         agent_outputs=[AgentOutputResponse.model_validate(o) for o in outputs],
         logs=[ExecutionLogResponse.model_validate(log_item) for log_item in logs],
+    )
+
+
+@router.get("/{execution_id}/export")
+async def export_execution_report(
+    execution_id: UUID,
+    format: Literal["pdf", "docx", "xlsx", "csv", "md", "json"] = Query(default="pdf"),
+    user: AuthenticatedUser = Depends(get_bootstrapped_user),
+    client: Client = Depends(get_supabase_client),
+) -> Response:
+    ex = await repo.get_owned_execution(client, user.id, execution_id)
+    outputs = await repo.list_agent_outputs(client, ex["id"])
+    has_output = bool(ex.get("final_output")) or any(
+        o.get("status") == "completed" and o.get("output_payload") for o in outputs
+    )
+    if ex.get("status") != "completed" or not has_output:
+        raise ConflictError("Execution must be completed with output before exporting a report.")
+
+    wf_name: str | None = None
+    if ex.get("workflow_id"):
+        try:
+            wf_obj = await repo.get_owned_workflow(client, user.id, UUID(str(ex["workflow_id"])))
+            wf_name = wf_obj.get("name")
+        except Exception:
+            wf_name = None
+
+    rich_report = build_canonical_rich_report(
+        objective=ex["objective"],
+        final_output=ex.get("final_output"),
+        agent_outputs=outputs,
+        workflow_name=wf_name,
+        execution_id=str(ex["id"]),
+        generated_at=str(ex.get("completed_at") or ex.get("updated_at") or ""),
+    )
+
+    stem = sanitize_filename(rich_report.title, f"execution-{str(execution_id)[:8]}")
+    if format == "pdf":
+        content = await asyncio.wait_for(generate_pdf_bytes(rich_report), timeout=45.0)
+        media_type = "application/pdf"
+        ext = "pdf"
+    elif format == "docx":
+        content = await asyncio.wait_for(generate_docx_bytes(rich_report), timeout=45.0)
+        media_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        ext = "docx"
+    elif format == "xlsx":
+        content = generate_xlsx_bytes(rich_report)
+        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ext = "xlsx"
+    elif format == "csv":
+        content = generate_csv_bytes(rich_report)
+        media_type = "text/csv; charset=utf-8"
+        ext = "csv"
+    elif format == "md":
+        content = generate_markdown_bytes(rich_report)
+        media_type = "text/markdown; charset=utf-8"
+        ext = "md"
+    else:
+        content = rich_report.model_dump_json(indent=2).encode("utf-8")
+        media_type = "application/json; charset=utf-8"
+        ext = "json"
+
+    with contextlib.suppress(Exception):
+        await sb_exec(
+            lambda: (
+                client.table("workflow_artifacts")
+                .insert(
+                    {
+                        "user_id": str(user.id),
+                        "execution_id": str(execution_id),
+                        "title": rich_report.title[:240],
+                        "format": ext,
+                        "filename": f"{stem}.{ext}",
+                        "byte_size": len(content),
+                        "metadata_json": {"workflow_name": wf_name or ""},
+                    }
+                )
+                .execute()
+            )
+        )
+
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{stem}.{ext}"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

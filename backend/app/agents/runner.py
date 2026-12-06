@@ -38,6 +38,28 @@ class AgentStructuredOutput(BaseModel):
     deliverable: str = Field(
         description="Detailed markdown deliverable or structured analysis for downstream agents."
     )
+    response_type: str | None = Field(
+        default=None,
+        description=(
+            "Optional presentation hint: research, data_analysis, technical, "
+            "business_analysis, planning, simple, or general."
+        ),
+    )
+    structured_blocks_json: str | None = Field(
+        default=None,
+        description=(
+            "Optional JSON string with keys title, subtitle, executive_summary, recommendations, "
+            "metrics, charts (only from real numbers), diagrams, timeline."
+        ),
+    )
+    gaps_identified: list[str] = Field(
+        default_factory=list,
+        description="Optional list of verification gaps, risks, or missing evidence (for Reviewer).",
+    )
+    needs_revision: bool = Field(
+        default=False,
+        description="True only if Reviewer finds critical missing sections requiring Writer revision.",
+    )
     tool_call: ProposedToolCall | None = Field(
         default=None,
         description="Optional single tool call if external lookup or calculation is required.",
@@ -113,11 +135,34 @@ class AgentRunner:
             else "None (you have no external tools assigned; do not set tool_call)."
         )
 
+        role_l = agent.role.strip().lower()
+        role_guidance = ""
+        if role_l in {"writer", "editor", "synthesizer", "reporter"}:
+            role_guidance = (
+                "FORMAT GUIDANCE (FINAL DELIVERABLE):\n"
+                "- Write a clear, complete, publication-ready Markdown report in `deliverable` using proper "
+                "H1/H2/H3 headings, comparison tables, numbered recommendations, and real URL citations from upstream context.\n"
+                "- For simple direct questions, keep `deliverable` concise and set `response_type` to 'simple'.\n"
+                "- Optionally set `structured_blocks_json` with JSON containing `title`, `executive_summary`, "
+                "`recommendations`, and—ONLY when real numbers exist in upstream context/tools—`metrics` or `charts`. "
+                "Never invent numbers or URLs.\n"
+            )
+        elif role_l in {"reviewer", "verifier", "fact_checker", "qa", "auditor"}:
+            role_guidance = (
+                "REVIEW GUIDANCE:\n"
+                "- Put your quality audit summary in `summary`, strengths in `key_findings`, any missing/unverified "
+                "claims in `gaps_identified`, and `quality_score` (0.0-1.0).\n"
+                "- Set `needs_revision=true` only for major factual/structural omissions.\n"
+                "- Do NOT replace the Writer's full report with a short approval note: either preserve/improve the full "
+                "polished report in `deliverable` or keep `deliverable` focused solely on audit notes.\n"
+            )
+
         # Frame user objective and upstream outputs as untrusted data blocks
         sections = [
             f"CURRENT WORKFLOW STEP: {step_title} (Role: {agent.role})",
             "STEP INSTRUCTIONS:\n"
             + (instructions_override or "Complete your assigned role accurately."),
+            *([role_guidance] if role_guidance else []),
             "AVAILABLE APPROVED TOOLS:\n" + tools_section,
             "--- BEGIN UNTRUSTED USER OBJECTIVE ---\n"
             + objective

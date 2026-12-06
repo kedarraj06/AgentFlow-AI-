@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Bot, CheckCircle2, Coins, Play, Sparkles, AlertTriangle } from "lucide-react";
+import { Activity, Bot, CheckCircle2, Coins, LayoutTemplate, Play, Plug, Sparkles, Users, AlertTriangle } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import {
   Button,
@@ -17,6 +17,7 @@ import {
   Textarea,
 } from "@/components/ui/primitives";
 import { formatDurationMs, formatRelativeDate, formatTokens, formatUsd } from "@/lib/utils";
+import { stripMarkdownPreview } from "@/lib/richResponse";
 import { ApiError } from "@/services/apiClient";
 import { api } from "@/services/endpoints";
 
@@ -87,16 +88,28 @@ export default function DashboardPage() {
         description="Monitor multi-agent workflows, execution health, pending approvals, and estimated token spend."
         actions={
           <>
-            <Link href="/agents/new">
+            <Link href="/templates">
               <Button variant="secondary" size="sm">
-                <Bot className="h-4 w-4" aria-hidden="true" />
-                New Agent
+                <LayoutTemplate className="h-4 w-4" aria-hidden="true" />
+                Templates
               </Button>
             </Link>
-            <Link href="/workflows/new">
+            <Link href="/integrations">
+              <Button variant="secondary" size="sm">
+                <Plug className="h-4 w-4" aria-hidden="true" />
+                Integrations
+              </Button>
+            </Link>
+            <Link href="/leads">
+              <Button variant="secondary" size="sm">
+                <Users className="h-4 w-4" aria-hidden="true" />
+                Leads
+              </Button>
+            </Link>
+            <Link href="/assistant">
               <Button size="sm">
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
-                Create Workflow
+                AI Builder
               </Button>
             </Link>
           </>
@@ -289,6 +302,14 @@ export default function DashboardPage() {
                         >
                           {ex.objective}
                         </Link>
+                        {ex.final_output && (
+                          <p className="mt-0.5 line-clamp-1 text-xs text-secondary">
+                            {stripMarkdownPreview(
+                              ex.final_output.summary ?? ex.final_output.deliverable,
+                              95
+                            )}
+                          </p>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <StatusBadge status={ex.status} />

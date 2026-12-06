@@ -18,7 +18,7 @@ const config: Config = {
         primary: {
           DEFAULT: "var(--accent-primary)",
           hover: "var(--accent-primary-hover)",
-          foreground: "#FAFAFA",
+          foreground: "#FFFFFF",
         },
         accent: {
           DEFAULT: "var(--accent-secondary)",

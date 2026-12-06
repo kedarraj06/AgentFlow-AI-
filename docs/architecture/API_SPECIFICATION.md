@@ -92,7 +92,8 @@ Standard HTTP status codes:
 | :--- | :--- | :--- |
 | `GET` | `/api/v1/executions` | Paginated execution history (filter: `status`, `workflow_id`, date range) |
 | `POST` | `/api/v1/executions` | Queue a new workflow or objective execution (`202 Accepted`) |
-| `GET` | `/api/v1/executions/{execution_id}` | Full execution state, task executions, tool calls, and token/cost summary |
+| `GET` | `/api/v1/executions/{execution_id}` | Full execution state, canonical `rich_report` (`RichResponse` v1.0), task outputs, tool calls, and token/cost summary |
+| `GET` | `/api/v1/executions/{execution_id}/export?format=pdf\|docx\|xlsx\|csv\|md\|json` | Authenticated canonical report export (`application/pdf`, OOXML `.docx`, `.xlsx`, CSV, Markdown, or JSON) without re-running LLMs |
 | `GET` | `/api/v1/executions/{execution_id}/events` | **SSE** stream (`text/event-stream`) with `since_sequence` / `Last-Event-ID` replay |
 | `POST` | `/api/v1/executions/{execution_id}/cancel` | Request cancellation of queued/running/waiting execution |
 | `POST` | `/api/v1/executions/{execution_id}/retry` | Retry a failed or interrupted execution from checkpoint or restart |
@@ -102,13 +103,29 @@ Standard HTTP status codes:
 | :--- | :--- | :--- |
 | `GET` | `/api/v1/approvals` | List approval requests (filter: `status=pending|approved|rejected`) |
 | `GET` | `/api/v1/approvals/{approval_id}` | Inspect proposed action, tool arguments, and consequences |
-| `POST` | `/api/v1/approvals/{approval_id}/decision` | Submit `{ "decision": "approve" | "reject", "note": "..." }` and resume run |
+| `POST` | `/api/v1/approvals/{approval_id}/decision` | Submit `{ "decision": "approve" | "reject", "note": "...", "edited_payload": {...} }` and resume run |
 
 ### 2.8 Analytics & Cost Usage
 | Method | Path | Purpose |
 | :--- | :--- | :--- |
 | `GET` | `/api/v1/analytics/overview` | Aggregated workflow counts, success rate, avg duration, total tokens & estimated cost |
 | `GET` | `/api/v1/analytics/usage` | Time-series token/cost breakdown by day, model, and agent (date-range filtered) |
+
+### 2.9 Universal Studio, Integrations, Triggers, Templates, Leads & Artifacts
+| Method | Path | Purpose |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/workflows/nodes` | Universal node catalog (Triggers, AI Agents, Logic, Code, Integrations, HITL, Outputs) |
+| `POST` | `/api/v1/workflows/test-node` | Dry-run any single node with sample JSON input in isolation |
+| `POST` | `/api/v1/workflows/test-expression` | Evaluate `{{step.output.field \| 'default'}}` mappings without `eval()` |
+| `POST` | `/api/v1/workflows/ai-generate` | Generate a validated 3-mode workflow from English (`explanation` + `missing_integrations`) |
+| `POST` | `/api/v1/workflows/{id}/ai-edit` | Propose natural-language edits to an existing workflow DAG |
+| `POST` | `/api/v1/workflows/{id}/duplicate` | Clone an owned workflow definition |
+| `GET` / `POST` | `/api/v1/workflows/{id}/export`, `/api/v1/workflows/import` | Portable JSON workflow blueprint export & import |
+| `GET` / `POST` / `DELETE` | `/api/v1/integrations/catalog`, `/integrations/connect`, `/integrations/{id}` | Encrypted API keys, BYOK keys, connection testing, & Google OAuth (`oauth/start`, `oauth/callback`) |
+| `GET` / `POST` / `PATCH` / `DELETE` | `/api/v1/triggers`, `/api/v1/hooks/{trigger_id}/{webhook_token}` | Webhook, Cron schedule, & Google Form triggers with `webhook_receipts` deduplication |
+| `GET` / `POST` | `/api/v1/templates`, `/api/v1/templates/{slug}/use` | Verified workflow templates library |
+| `GET` / `PATCH` | `/api/v1/leads`, `/api/v1/leads/stats`, `/api/v1/leads/{id}`, `/api/v1/leads/export` | Lead CRM table, real DB KPI stats, & CSV/XLSX export |
+| `GET` / `DELETE` | `/api/v1/artifacts`, `/api/v1/artifacts/{id}` | Generated report & document export history |
 
 ---
 

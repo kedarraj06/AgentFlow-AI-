@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { MarkdownRenderer } from "@/components/responses";
 import {
   Button,
   Card,
@@ -40,6 +41,7 @@ export default function AgentConfigPage() {
   const [isActive, setIsActive] = useState(true);
   const [toolKeys, setToolKeys] = useState<string[]>([]);
   const [savedBanner, setSavedBanner] = useState(false);
+  const [previewInstructions, setPreviewInstructions] = useState(false);
 
   useEffect(() => {
     const a = agentQuery.data;
@@ -125,10 +127,29 @@ export default function AgentConfigPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-secondary">
-            System Instructions
-          </label>
-          <Textarea rows={6} value={instructions} onChange={(e) => setInstructions(e.target.value)} />
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <label className="block text-xs font-medium text-secondary">
+              System Instructions
+            </label>
+            <button
+              type="button"
+              onClick={() => setPreviewInstructions((p) => !p)}
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              {previewInstructions ? "Edit Raw Instructions" : "Preview Formatted"}
+            </button>
+          </div>
+          {previewInstructions ? (
+            <div className="rounded-sm border border-border bg-elevated p-4">
+              <MarkdownRenderer content={instructions || "_No instructions configured._"} />
+            </div>
+          ) : (
+            <Textarea
+              rows={6}
+              value={instructions}
+              onChange={(e) => setInstructions(e.target.value)}
+            />
+          )}
         </div>
 
         <div className="grid gap-4 md:grid-cols-4">

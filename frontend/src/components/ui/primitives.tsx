@@ -25,7 +25,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "primary", size = "md", loading, disabled, children, ...props }, ref) => {
     const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
       primary:
-        "bg-primary text-primary-foreground hover:bg-primary-hover border border-transparent",
+        "bg-primary text-primary-foreground hover:bg-primary-hover border border-transparent shadow-xs",
       secondary:
         "bg-elevated text-foreground hover:bg-hover border border-border",
       outline:

@@ -39,6 +39,14 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
     gemini_fallback_model: str = "gemini-3.5-flash-lite"
+    openai_api_key: str = ""
+    anthropic_api_key: str = ""
+
+    # Encryption & OAuth 2.0
+    credential_encryption_key: str = ""
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_oauth_redirect_uri: str = ""
 
     max_workflow_steps: int = Field(default=25, ge=1, le=100)
     max_tool_calls: int = Field(default=40, ge=1, le=200)

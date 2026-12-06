@@ -9,10 +9,13 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.rich_response import RichResponse
+
 
 class ExecutionCreate(BaseModel):
     workflow_id: UUID | None = None
     objective: str = Field(min_length=5, max_length=5000)
+    initial_input: dict[str, Any] = Field(default_factory=dict)
     token_budget: int | None = Field(default=None, ge=1000, le=5000000)
     require_final_approval: bool = False
     idempotency_key: str | None = Field(default=None, max_length=128)
@@ -83,5 +86,7 @@ class ExecutionResponse(BaseModel):
 
 
 class ExecutionDetailResponse(ExecutionResponse):
+    workflow_name: str | None = None
+    rich_report: RichResponse | None = None
     agent_outputs: list[AgentOutputResponse] = Field(default_factory=list)
     logs: list[ExecutionLogResponse] = Field(default_factory=list)

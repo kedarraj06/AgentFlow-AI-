@@ -26,6 +26,12 @@ All backend variables are **server-only** and must never be exposed to browser b
 | `SUPABASE_JWT_AUDIENCE` | No | Private | `authenticated` | Expected JWT `aud` claim for Supabase Auth verification |
 | `GEMINI_API_KEY` | Yes (runtime) | **Secret** | `replace-with-gemini-api-key` | Google Gemini API key (not needed for mocked unit tests) |
 | `GEMINI_MODEL` | No | Private | `gemini-3.5-flash-lite` | Default Gemini model identifier (falls back to `gemini-3.5-flash-lite` if unavailable) |
+| `OPENAI_API_KEY` | No | **Secret** | `sk-...` | Optional platform fallback key for OpenAI agents (users can also store BYOK in `/integrations`) |
+| `ANTHROPIC_API_KEY` | No | **Secret** | `sk-ant-...` | Optional platform fallback key for Anthropic Claude agents |
+| `CREDENTIAL_ENCRYPTION_KEY` | Yes (prod) | **Secret** | Fernet base64 key | Encrypts stored OAuth tokens, API keys, and webhook credentials in `integration_connections` |
+| `GOOGLE_CLIENT_ID` | No | Private | `...apps.googleusercontent.com` | Optional Google OAuth 2.0 Web Client ID for Sheets, Forms, Gmail, Drive & Calendar |
+| `GOOGLE_CLIENT_SECRET` | No | **Secret** | `GOCSPX-...` | Optional Google OAuth 2.0 Web Client Secret |
+| `GOOGLE_OAUTH_REDIRECT_URI` | No | Private | `http://localhost:8000/api/v1/integrations/google/oauth/callback` | Google OAuth 2.0 callback URL registered in Google Cloud Console |
 | `MAX_WORKFLOW_STEPS` | No | Private | `25` | Hard step limit per execution |
 | `MAX_TOOL_CALLS` | No | Private | `40` | Hard tool invocation limit per execution |
 | `DEFAULT_AGENT_TIMEOUT` | No | Private | `60` | Per-agent LLM/tool timeout in seconds |

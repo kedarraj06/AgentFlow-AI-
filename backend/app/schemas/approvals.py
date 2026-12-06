@@ -31,3 +31,4 @@ class ApprovalRequestResponse(BaseModel):
 class ApprovalDecisionRequest(BaseModel):
     decision: str = Field(pattern="^(approve|reject)$")
     note: str | None = Field(default=None, max_length=1000)
+    edited_payload: dict[str, Any] | None = None

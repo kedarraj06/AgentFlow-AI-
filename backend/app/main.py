@@ -13,10 +13,15 @@ from app.api.v1.routers import (
     agents,
     analytics,
     approvals,
+    artifacts,
     executions,
     health,
+    integrations,
+    leads,
     me,
+    templates,
     tools,
+    triggers,
     workflows,
 )
 from app.core.config import get_settings
@@ -75,6 +80,7 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-Request-ID", "Idempotency-Key"],
+        expose_headers=["Content-Disposition", "X-Request-ID"],
     )
     app.add_middleware(RequestContextMiddleware)
     register_exception_handlers(app)
@@ -88,6 +94,11 @@ def create_app() -> FastAPI:
     v1.include_router(executions.router)
     v1.include_router(approvals.router)
     v1.include_router(analytics.router)
+    v1.include_router(integrations.router)
+    v1.include_router(triggers.router)
+    v1.include_router(leads.router)
+    v1.include_router(templates.router)
+    v1.include_router(artifacts.router)
     app.include_router(v1)
 
     return app
